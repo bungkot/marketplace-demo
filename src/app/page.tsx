@@ -1,6 +1,6 @@
 import { Suspense } from "react";
-import { Store } from "lucide-react";
 import { Sidebar, marketplaceCategories } from "@/components/layout/sidebar";
+import { ItemGrid } from "@/components/marketplace/item-grid";
 
 type MarketplacePageProps = {
   searchParams: Promise<{ category?: string | string[] }>;
@@ -53,23 +53,19 @@ function MarketplaceLayout({
             Find great items and local favorites from your community.
           </p>
 
-          <section
-            aria-labelledby="marketplace-intro"
-            className="mt-8 rounded-xl border bg-card p-6 sm:p-8"
-          >
-            <div className="flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <Store aria-hidden="true" className="size-6" />
+          <section aria-labelledby="listing-heading" className="mt-8">
+            <div className="mb-5">
+              <h2
+                id="listing-heading"
+                className="text-xl font-bold tracking-tight"
+              >
+                Today&apos;s picks
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Find something special nearby.
+              </p>
             </div>
-            <h2
-              id="marketplace-intro"
-              className="mt-5 text-lg font-semibold tracking-tight"
-            >
-              A marketplace close to home
-            </h2>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
-              Choose a category to start exploring. Listings will appear here
-              when marketplace browsing is connected.
-            </p>
+            <ItemGrid categoryId={selectedCategory.id} />
           </section>
         </div>
       </main>

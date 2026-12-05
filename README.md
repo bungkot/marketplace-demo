@@ -20,6 +20,23 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Testing
+
+Run unit and component integration tests with Vitest:
+
+```bash
+npm test
+```
+
+Run the end-to-end suite in Chromium. This builds the app before Playwright starts it:
+
+```bash
+npx playwright install chromium
+npm run test:e2e
+```
+
+Run both suites with `npm run test:all`. Use `npm run test:watch` while developing tests.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

@@ -4,191 +4,10 @@ import Image from "next/image";
 import { useState } from "react";
 import { Heart, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
-
-type MarketplaceItem = {
-  id: string;
-  title: string;
-  price: number;
-  location: string;
-  listedAt: string;
-  categoryId: string;
-  image: string;
-  imageAlt: string;
-};
-
-const mockItems: MarketplaceItem[] = [
-  {
-    id: "film-camera",
-    title: "Vintage film camera",
-    price: 120,
-    location: "Brooklyn, NY",
-    listedAt: "2 hours ago",
-    categoryId: "electronics",
-    image:
-      "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=800&q=80",
-    imageAlt: "Vintage camera on a neutral background",
-  },
-  {
-    id: "lounge-chair",
-    title: "Mid-century lounge chair",
-    price: 240,
-    location: "Queens, NY",
-    listedAt: "1 day ago",
-    categoryId: "home-goods",
-    image:
-      "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=800&q=80",
-    imageAlt: "Comfortable modern chair in a living room",
-  },
-  {
-    id: "city-bicycle",
-    title: "City commuter bicycle",
-    price: 180,
-    location: "Brooklyn, NY",
-    listedAt: "4 hours ago",
-    categoryId: "vehicles",
-    image:
-      "https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=800&q=80",
-    imageAlt: "Bicycle ready for a city ride",
-  },
-  {
-    id: "canvas-sneakers",
-    title: "Classic canvas sneakers",
-    price: 35,
-    location: "Jersey City, NJ",
-    listedAt: "5 hours ago",
-    categoryId: "apparel",
-    image:
-      "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=800&q=80",
-    imageAlt: "Bright red sneaker",
-  },
-  {
-    id: "monstera-plant",
-    title: "Monstera deliciosa",
-    price: 25,
-    location: "Brooklyn, NY",
-    listedAt: "3 hours ago",
-    categoryId: "garden",
-    image:
-      "https://images.unsplash.com/photo-1485955900006-10f4d324d411?auto=format&fit=crop&w=800&q=80",
-    imageAlt: "Potted green plant",
-  },
-  {
-    id: "acoustic-guitar",
-    title: "Acoustic guitar",
-    price: 150,
-    location: "Queens, NY",
-    listedAt: "1 day ago",
-    categoryId: "musical-instruments",
-    image:
-      "https://images.unsplash.com/photo-1525201548942-d8732f6617a0?auto=format&fit=crop&w=800&q=80",
-    imageAlt: "Acoustic guitar leaning against a wall",
-  },
-  {
-    id: "table-lamp",
-    title: "Ceramic table lamp",
-    price: 40,
-    location: "Brooklyn, NY",
-    listedAt: "6 hours ago",
-    categoryId: "home-goods",
-    image:
-      "https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=800&q=80",
-    imageAlt: "Warm table lamp on a side table",
-  },
-  {
-    id: "classic-watch",
-    title: "Minimal stainless steel watch",
-    price: 80,
-    location: "Hoboken, NJ",
-    listedAt: "2 days ago",
-    categoryId: "apparel",
-    image:
-      "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=800&q=80",
-    imageAlt: "Minimal watch with a white face",
-  },
-  {
-    id: "espresso-maker",
-    title: "Compact espresso maker",
-    price: 90,
-    location: "Jersey City, NJ",
-    listedAt: "1 day ago",
-    categoryId: "electronics",
-    image:
-      "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=800&q=80",
-    imageAlt: "Fresh coffee on a table",
-  },
-  {
-    id: "bookshelf",
-    title: "Solid wood bookshelf",
-    price: 65,
-    location: "Queens, NY",
-    listedAt: "3 days ago",
-    categoryId: "home-goods",
-    image:
-      "https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=800&q=80",
-    imageAlt: "Books arranged on a tall bookshelf",
-  },
-  {
-    id: "skateboard",
-    title: "Classic street skateboard",
-    price: 45,
-    location: "Brooklyn, NY",
-    listedAt: "12 hours ago",
-    categoryId: "toys-games",
-    image:
-      "https://images.unsplash.com/photo-1520045892732-304bc3ac5d8e?auto=format&fit=crop&w=800&q=80",
-    imageAlt: "Skateboard on a city street",
-  },
-  {
-    id: "rental-studio",
-    title: "Sunny studio apartment",
-    price: 1850,
-    location: "Brooklyn, NY",
-    listedAt: "1 day ago",
-    categoryId: "property-rentals",
-    image:
-      "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=800&q=80",
-    imageAlt: "Bright, furnished apartment interior",
-  },
-  {
-    id: "coffee-table",
-    title: "Round oak coffee table",
-    price: 110,
-    location: "Queens, NY",
-    listedAt: "5 hours ago",
-    categoryId: "home-goods",
-    image:
-      "https://images.unsplash.com/photo-1533090481720-856c6e3c1fdc?auto=format&fit=crop&w=800&q=80",
-    imageAlt: "Wooden coffee table in a living room",
-  },
-  {
-    id: "free-writing-desk",
-    title: "Writing desk - free pickup",
-    price: 0,
-    location: "Brooklyn, NY",
-    listedAt: "30 minutes ago",
-    categoryId: "free-stuff",
-    image:
-      "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=800&q=80",
-    imageAlt: "Simple desk in a bright home office",
-  },
-  {
-    id: "headphones",
-    title: "Wireless over-ear headphones",
-    price: 55,
-    location: "Hoboken, NJ",
-    listedAt: "8 hours ago",
-    categoryId: "entertainment",
-    image:
-      "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=800&q=80",
-    imageAlt: "Over-ear headphones",
-  },
-];
-
-const priceFormatter = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  maximumFractionDigits: 0,
-});
+import {
+  formatMarketplacePrice,
+  getMarketplaceItems,
+} from "@/components/marketplace/items";
 
 type ItemGridProps = {
   categoryId: string;
@@ -198,10 +17,7 @@ export function ItemGrid({ categoryId }: ItemGridProps) {
   const [savedItemIds, setSavedItemIds] = useState<Set<string>>(
     () => new Set(),
   );
-  const items =
-    categoryId === "all"
-      ? mockItems
-      : mockItems.filter((item) => item.categoryId === categoryId);
+  const items = getMarketplaceItems(categoryId);
 
   function toggleSaved(itemId: string) {
     setSavedItemIds((currentSavedItemIds) => {
@@ -271,7 +87,7 @@ export function ItemGrid({ categoryId }: ItemGridProps) {
               </div>
               <div className="p-3">
                 <p className="text-base font-bold tracking-tight">
-                  {item.price === 0 ? "Free" : priceFormatter.format(item.price)}
+                  {formatMarketplacePrice(item.price)}
                 </p>
                 <h3 className="mt-1 truncate text-sm font-medium">
                   {item.title}

@@ -274,69 +274,69 @@ POST /api/upload        // Upload images to storage
 
 ## 🚧 **Phase 6: Build Issues & Solutions**
 
-### Challenge 1: Tailwind CSS v4 Problems
+### Challenge 1: Tailwind CSS and Lightning CSS
 
-**Problem**:
+**Reported symptom**: A macOS ARM64 installation could not find
+`lightningcss.darwin-arm64.node`, followed by CSS compilation failures.
 
-- `lightningcss.darwin-arm64.node` module missing
-- CSS compilation errors
-- Build failures
+**Current repository state**:
 
-**Solution Process**:
+- The project uses Tailwind CSS 4.3.3 and `@tailwindcss/turbopack` 4.3.3.
+- [`package-lock.json`](../package-lock.json) includes the optional
+  `lightningcss-darwin-arm64` 1.32.0
+  package. The Vite dependency also has platform-specific Lightning CSS
+  optional packages.
+- A production build succeeds in the current Windows workspace. The reported
+  macOS ARM64 failure has not been reproduced here.
 
-1. **Diagnosed Issue**: Tailwind v4 is still in alpha
-2. **Downgrade Strategy**: Moved to stable Tailwind v3
-3. **Configuration Update**: Rewrote configs for v3
-4. **CSS Rewrite**: Updated global styles
+The missing native module alone does not establish that Tailwind v4 is an
+alpha release or that the project should downgrade. Keep the v4 configuration
+unless a reproducible compatibility issue requires a migration. On the affected
+Mac, verify `process.platform` and `process.arch`, check that npm is not omitting
+optional dependencies, then reinstall from the lockfile with
+`npm ci --include=optional`. Confirm the installed tree with
+`npm ls lightningcss`. Do not rewrite the v4 CSS or install Tailwind v3 without
+also deliberately migrating the Turbopack loader, shadcn styles, and CSS
+configuration.
 
-```bash
-# Removed Tailwind v4
-npm uninstall tailwindcss @tailwindcss/postcss
+### Challenge 2: Next.js Dynamic Route Parameters
 
-# Installed stable v3
-npm install tailwindcss@^3.4.0 postcss autoprefixer
-npm install tailwindcss-animate
-
-```
-
-### Challenge 2: Next.js 15 Parameter Changes
-
-**Problem**:
-
-- Dynamic route parameters became Promises
-- TypeScript errors in route handlers
-
-**Solution**:
-
-```tsx
-// Old way (Next.js 14)
-export default function Page({ params }: { params: { id: string } }) {
-  return <div>{params.id}</div>
-}
-
-// New way (Next.js 15)
-export default async function Page({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
-  return <div>{id}</div>
-}
-
-```
-
-### Challenge 3: Environment Variables in Build
-
-**Problem**:
-
-- Supabase client failing during build
-- Missing environment variables
-
-**Solution**:
+In Next.js 15 and later, dynamic route `params` are promises and must be awaited.
+The current Next.js 16 application already uses this convention in its page and
+route-handler types, including [`page.tsx`](../src/app/item/[id]/page.tsx) and
+[`route.ts`](../src/app/api/listings/[id]/route.ts); no migration is currently
+needed.
 
 ```tsx
-// Added fallback values for build process
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '<https://placeholder.supabase.co>'
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder-key'
+type PageProps = {
+  params: Promise<{ id: string }>;
+};
 
+export default async function Page({ params }: PageProps) {
+  const { id } = await params;
+  return <div>{id}</div>;
+}
 ```
+
+### Challenge 3: Supabase Environment Variables
+
+Do not use placeholder URL or key values to make a build appear configured.
+They can be embedded in a client bundle and cause runtime requests to target a
+nonexistent project. The current project expects
+`NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`:
+
+- [`supabase.ts`](../src/lib/supabase.ts) reports a clear configuration error
+  when the browser client is requested without either value.
+- [`server.ts`](../src/lib/supabase/server.ts) returns a
+  `SUPABASE_NOT_CONFIGURED` API error when the server client is requested
+  without configuration.
+- Set real project values in `.env.local` from [`.env.example`](../.env.example);
+  never use a service-role key in a `NEXT_PUBLIC_*` variable.
+
+The production build succeeds in the current workspace, which has a local
+`.env.local`; a build with that file absent has not been separately verified.
+Configuration errors should remain explicit rather than being hidden by
+placeholder values.
 
 ---
 

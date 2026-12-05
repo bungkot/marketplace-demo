@@ -22,27 +22,32 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 
 ## Marketplace routes
 
-- `/` browses all sample listings.
-- `/category/[slug]` displays a category; known categories, including `/category/electronics`, are generated from the sample category list.
-- `/item/[id]` displays a sample listing detail page.
-- `/create` lets you choose a listing type, and `/create/item` provides a form preview.
+- `/` browses active listings from Supabase.
+- `/category/[slug]` filters listings by category; known categories, including
+  `/category/electronics`, are generated from the marketplace category list.
+- `/item/[id]` displays a listing and its seller information from Supabase.
+- `/create` lets you choose a listing type, and `/create/item` publishes a
+  listing and uploads its photos.
+- `/auth` supports email/password sign-in and account creation.
 
-Listings and categories use local mock data. The create form validates and
-previews listing details and local photo selections, but does not upload to a
-server, publish, or persist listings. Item detail pages show sample seller
-information; their message form validates locally and does not send messages.
+Search and category filters load data from the listing API. The create form,
+photo uploads, and seller messaging also use the Supabase-backed API routes.
+Creating listings, uploading photos, and sending messages require a signed-in
+account. Messages can be sent, but a message inbox is not implemented.
 
 ## Supabase setup
 
-The Supabase client and database schema are prepared, but the marketplace UI
-still uses mock data. To configure a Supabase project:
+To configure a Supabase project:
 
 1. Create a Supabase project and run [`supabase-schema.sql`](./supabase-schema.sql)
    in its SQL Editor.
 2. Copy [`.env.example`](./.env.example) to `.env.local` and set
    `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` from
    the project's Connect panel.
-3. Restart the Next.js development server after changing environment variables.
+3. In Supabase Auth URL configuration, allow the local callback URL
+   `http://localhost:3000/auth/callback` and the matching callback URL for each
+   deployed environment.
+4. Restart the Next.js development server after changing environment variables.
 
 The SQL enables RLS, makes active listings and categories public, limits listing
 changes and image uploads to authenticated owners, and restricts messages to
@@ -58,9 +63,12 @@ retained but are not granted to API roles. Review the migrated records before
 removing those columns.
 
 `getSupabaseClient()` in [`src/lib/supabase.ts`](./src/lib/supabase.ts) creates
-a typed browser client and reports a clear error if configuration is missing.
-The server-side client in `src/lib/supabase/server.ts` uses request cookies and
-is created per request. No sign-in UI is implemented yet.
+a typed browser client for authentication and reports a clear error if
+configuration is missing. Sign-up stores the display name for the profile
+trigger and exchanges email confirmation codes at `/auth/callback`. The
+server-side client in [`src/lib/supabase/server.ts`](./src/lib/supabase/server.ts)
+uses request cookies and is created per request; write APIs verify the user
+with Supabase Auth and rely on database RLS for authorization.
 
 ## API routes
 
@@ -80,9 +88,8 @@ is created per request. No sign-in UI is implemented yet.
 
 Listing creation, messaging, and uploads require a valid Supabase Auth session
 cookie and a same-origin request. Database RLS remains authoritative if a
-handler check is bypassed. The current marketplace UI still uses mock data and
-does not sign users in or call these endpoints. Add deployment-level rate
-limiting before exposing write endpoints publicly.
+handler check is bypassed. The marketplace UI calls these endpoints. Add
+deployment-level rate limiting before exposing write endpoints publicly.
 
 ## Testing
 

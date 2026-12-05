@@ -198,6 +198,25 @@ test("renders listings from the API and the marketplace shell", async ({
     .not.toBe(initialScale);
 });
 
+test("provides an email sign-in and account creation page", async ({ page }) => {
+  await page.goto("/auth?next=%2Fcreate%2Fitem");
+
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "Sign in or create an account",
+    }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Email")).toBeVisible();
+  await expect(page.getByLabel("Password")).toBeVisible();
+
+  await page.getByRole("button", { name: "Create an account" }).click();
+  await expect(page.getByLabel("Display name")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Create account" }),
+  ).toBeVisible();
+});
+
 test("category navigation filters API listings and marks the active category", async ({
   page,
 }) => {
@@ -377,6 +396,9 @@ test("create form reports API authentication errors without false success", asyn
   await expect(page.getByRole("alert")).toContainText(
     "Sign in to perform this action.",
   );
+  await expect(
+    page.getByRole("link", { name: "Sign in to publish your listing" }),
+  ).toHaveAttribute("href", "/auth?next=%2Fcreate%2Fitem");
   await expect(page.getByRole("status")).toHaveCount(0);
 });
 

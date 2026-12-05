@@ -3,6 +3,7 @@ import { Plus, Search, Store } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
+import { AuthActions } from "@/components/auth/auth-actions";
 
 export function Header() {
   return (
@@ -39,12 +40,10 @@ export function Header() {
             className="h-10 rounded-full border-0 bg-muted pl-10 text-sm shadow-none focus-visible:border-0 focus-visible:ring-2 focus-visible:ring-primary/30"
           />
         </form>
+        <AuthActions />
         <Link
           href="/create"
-          className={cn(
-            buttonVariants(),
-            "h-10 gap-2 px-3 sm:px-4",
-          )}
+          className={cn(buttonVariants(), "h-10 gap-2 px-3 sm:px-4")}
         >
           <Plus aria-hidden="true" data-icon="inline-start" />
           <span className="hidden sm:inline">Create listing</span>

@@ -45,7 +45,11 @@ import {
   validateListingPhotos,
 } from "@/components/marketplace/listing-form-utils";
 import type { ListingType } from "@/components/marketplace/listing-types";
-import { getApiErrorMessage, requestApi } from "@/lib/api/client";
+import {
+  ApiRequestError,
+  getApiErrorMessage,
+  requestApi,
+} from "@/lib/api/client";
 import type { ListingApiItem } from "@/lib/api/listing-response";
 
 type CreateListingFormProps = {
@@ -76,6 +80,7 @@ export function CreateListingForm({
   const [hasSubmitted, setHasSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submissionError, setSubmissionError] = useState<string | null>(null);
+  const [requiresAuthentication, setRequiresAuthentication] = useState(false);
   const [createdListingId, setCreatedListingId] = useState<string | null>(null);
   const photoUrls = useRef(new Set<string>());
 
@@ -141,6 +146,7 @@ export function CreateListingForm({
     event.preventDefault();
     setHasSubmitted(true);
     setSubmissionError(null);
+    setRequiresAuthentication(false);
 
     if (
       !categoryId ||
@@ -197,6 +203,9 @@ export function CreateListingForm({
 
       router.push(`/item/${encodeURIComponent(savedListingId)}`);
     } catch (requestError) {
+      setRequiresAuthentication(
+        requestError instanceof ApiRequestError && requestError.status === 401,
+      );
       setSubmissionError(
         savedListingId
           ? `The listing was created, but ${uploadedPhotoCount} of ${photos.length} photos uploaded. ${getApiErrorMessage(requestError)}`
@@ -456,6 +465,18 @@ export function CreateListingForm({
             {submissionError ? (
               <p role="alert" className="text-sm text-destructive">
                 {submissionError}
+                {requiresAuthentication ? (
+                  <>
+                    {" "}
+                    <Link
+                      href={`/auth?next=${encodeURIComponent("/create/item")}`}
+                      className="font-medium underline underline-offset-4"
+                    >
+                      Sign in to publish your listing
+                    </Link>
+                    .
+                  </>
+                ) : null}
                 {createdListingId ? (
                   <>
                     {" "}

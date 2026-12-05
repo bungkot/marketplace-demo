@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,7 +14,11 @@ import {
 } from "@/components/ui/card";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
-import { getApiErrorMessage, requestApi } from "@/lib/api/client";
+import {
+  ApiRequestError,
+  getApiErrorMessage,
+  requestApi,
+} from "@/lib/api/client";
 
 type MessageSellerFormProps = {
   listingId: string;
@@ -27,12 +32,14 @@ export function MessageSellerForm({
   const [message, setMessage] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [requiresAuthentication, setRequiresAuthentication] = useState(false);
   const [messageSent, setMessageSent] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setIsSending(true);
     setError(null);
+    setRequiresAuthentication(false);
     setMessageSent(false);
 
     try {
@@ -44,6 +51,9 @@ export function MessageSellerForm({
       setMessage("");
       setMessageSent(true);
     } catch (requestError) {
+      setRequiresAuthentication(
+        requestError instanceof ApiRequestError && requestError.status === 401,
+      );
       setError(getApiErrorMessage(requestError));
     } finally {
       setIsSending(false);
@@ -90,6 +100,18 @@ export function MessageSellerForm({
           {error ? (
             <p role="alert" className="text-sm text-destructive">
               Couldn&apos;t send your message: {error}
+              {requiresAuthentication ? (
+                <>
+                  {" "}
+                  <Link
+                    href={`/auth?next=${encodeURIComponent(`/item/${listingId}`)}`}
+                    className="font-medium underline underline-offset-4"
+                  >
+                    Sign in to send a message
+                  </Link>
+                  .
+                </>
+              ) : null}
             </p>
           ) : null}
           {messageSent ? (

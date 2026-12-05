@@ -71,6 +71,12 @@ describe("MessageSellerForm", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Sign in to perform this action.",
     );
+    expect(
+      screen.getByRole("link", { name: "Sign in to send a message" }),
+    ).toHaveAttribute(
+      "href",
+      "/auth?next=%2Fitem%2F550e8400-e29b-41d4-a716-446655440000",
+    );
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 });

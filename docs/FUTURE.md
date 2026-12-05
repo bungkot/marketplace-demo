@@ -5,7 +5,8 @@
 1. **Email Integration**: Connect real email service
 2. **Image Optimization**: Implement Next.js Image component
 3. **Search Enhancement**: Add advanced filters
-4. **User Accounts**: Add authentication system
+4. **Account Features**: Add profile editing and account management beyond the
+   existing Supabase email/password authentication.
 
 ### Future Features:
 

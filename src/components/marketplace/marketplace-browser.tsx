@@ -1,4 +1,8 @@
-import { Sidebar, marketplaceCategories } from "@/components/layout/sidebar";
+import {
+  CategoryDrawer,
+  Sidebar,
+} from "@/components/layout/sidebar";
+import { marketplaceCategories } from "@/lib/marketplace-categories";
 import { ItemGrid } from "@/components/marketplace/item-grid";
 
 type MarketplaceBrowserProps = {
@@ -15,8 +19,9 @@ export function MarketplaceBrowser({
     marketplaceCategories[0];
 
   return (
-    <div className="flex flex-1 flex-col md:flex-row">
+    <div className="flex flex-1 flex-col lg:flex-row">
       <Sidebar selectedCategoryId={selectedCategory.id} />
+      <CategoryDrawer selectedCategoryId={selectedCategory.id} />
       <main
         id="main-content"
         className="min-w-0 flex-1 bg-background"

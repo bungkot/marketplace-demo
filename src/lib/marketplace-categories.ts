@@ -1,0 +1,15 @@
+export const marketplaceCategories = [
+  { id: "all", label: "Browse all" },
+  { id: "vehicles", label: "Vehicles" },
+  { id: "property-rentals", label: "Property rentals" },
+  { id: "apparel", label: "Apparel" },
+  { id: "electronics", label: "Electronics" },
+  { id: "entertainment", label: "Entertainment" },
+  { id: "free-stuff", label: "Free stuff" },
+  { id: "garden", label: "Garden & outdoor" },
+  { id: "home-goods", label: "Home goods" },
+  { id: "home-improvement", label: "Home improvement" },
+  { id: "musical-instruments", label: "Musical instruments" },
+  { id: "pet-supplies", label: "Pet supplies" },
+  { id: "toys-games", label: "Toys & games" },
+] as const;

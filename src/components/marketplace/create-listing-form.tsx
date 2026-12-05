@@ -38,7 +38,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { marketplaceCategories } from "@/components/layout/sidebar";
+import { marketplaceCategories } from "@/lib/marketplace-categories";
 import { formatMarketplacePrice } from "@/components/marketplace/items";
 import { cn } from "@/lib/utils";
 import {

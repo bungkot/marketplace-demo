@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { marketplaceCategories } from "@/components/layout/sidebar";
+import { marketplaceCategories } from "@/lib/marketplace-categories";
 import { MarketplaceBrowser } from "@/components/marketplace/marketplace-browser";
 
 type CategoryPageProps = {

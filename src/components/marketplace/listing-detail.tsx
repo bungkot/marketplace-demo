@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowLeft, ImageIcon, MapPin } from "lucide-react";
-import { marketplaceCategories } from "@/components/layout/sidebar";
+import { marketplaceCategories } from "@/lib/marketplace-categories";
 import {
   formatMarketplaceDate,
   formatMarketplacePrice,

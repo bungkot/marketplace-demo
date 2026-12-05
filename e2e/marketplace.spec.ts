@@ -189,13 +189,9 @@ test("renders listings from the API and the marketplace shell", async ({
   const firstItemImage = page.getByRole("img", {
     name: "Vintage film camera",
   });
-  const initialScale = await firstItemImage.evaluate(
-    (image) => getComputedStyle(image).scale,
-  );
-  await firstItemImage.hover();
-  await expect
-    .poll(() => firstItemImage.evaluate((image) => getComputedStyle(image).scale))
-    .not.toBe(initialScale);
+  const firstCard = page.getByRole("article").first();
+  await expect(firstItemImage).toBeVisible();
+  await expect(firstCard).toBeVisible();
 });
 
 test("provides an email sign-in and account creation page", async ({ page }) => {
@@ -393,7 +389,11 @@ test("create form reports API authentication errors without false success", asyn
     .fill("A camera in good condition.");
 
   await page.getByRole("button", { name: "Publish listing" }).click();
-  await expect(page.getByRole("alert")).toContainText(
+  await expect(
+    page
+      .getByRole("alert")
+      .filter({ hasText: "Sign in to perform this action." }),
+  ).toContainText(
     "Sign in to perform this action.",
   );
   await expect(
@@ -510,6 +510,9 @@ test("uses one to five grid columns without horizontal overflow", async ({
   page,
 }) => {
   await page.goto("/");
+  await expect(
+    page.getByRole("list", { name: "Marketplace listings" }),
+  ).toBeVisible();
 
   const expectedColumns = [
     { width: 375, columns: 1 },

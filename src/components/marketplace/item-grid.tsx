@@ -123,7 +123,7 @@ export function ItemGrid({ categoryId, search }: ItemGridProps) {
   return (
     <ul
       aria-label="Marketplace listings"
-      className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
+      className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 sm:gap-5"
     >
       {currentResult.items.map((item, index) => {
         const isSaved = savedItemIds.has(item.id);
@@ -131,8 +131,8 @@ export function ItemGrid({ categoryId, search }: ItemGridProps) {
 
         return (
           <li key={item.id}>
-            <article className="group overflow-hidden rounded-xl border bg-card transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md">
-              <div className="relative aspect-[4/3] overflow-hidden bg-muted">
+            <article className="group overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm transition-[transform,box-shadow] duration-200 hover:-translate-y-1 hover:shadow-lg">
+              <div className="relative aspect-square overflow-hidden bg-muted">
                 <Link
                   href={`/item/${item.id}`}
                   aria-label={`View ${item.title}`}
@@ -146,7 +146,7 @@ export function ItemGrid({ categoryId, search }: ItemGridProps) {
                       unoptimized
                       loading={index < 4 ? "eager" : "lazy"}
                       sizes="(min-width: 1536px) 18vw, (min-width: 1024px) 22vw, (min-width: 640px) 45vw, 90vw"
-                      className="object-cover transition-transform duration-300 ease-out group-hover:scale-105"
+                      className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
                     />
                   ) : (
                     <span className="flex size-full items-center justify-center text-muted-foreground">
@@ -176,11 +176,11 @@ export function ItemGrid({ categoryId, search }: ItemGridProps) {
                   />
                 </Button>
               </div>
-              <div className="p-3">
-                <p className="text-base font-bold tracking-tight">
+              <div className="p-4 sm:p-5">
+                <p className="text-lg font-bold tracking-tight text-primary">
                   {formatMarketplacePrice(item.price)}
                 </p>
-                <h3 className="mt-1 truncate text-sm font-medium">
+                <h3 className="mt-1 truncate text-base font-semibold">
                   <Link
                     href={`/item/${item.id}`}
                     className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -188,8 +188,8 @@ export function ItemGrid({ categoryId, search }: ItemGridProps) {
                     {item.title}
                   </Link>
                 </h3>
-                <div className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
-                  <MapPin aria-hidden="true" className="size-3.5 shrink-0" />
+                <div className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <MapPin aria-hidden="true" className="size-3.5 shrink-0 text-primary/80" />
                   <span className="truncate">{item.location}</span>
                   <span aria-hidden="true">·</span>
                   <span className="shrink-0">

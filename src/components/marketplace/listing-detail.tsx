@@ -87,8 +87,8 @@ export function ListingDetail({ id }: ListingDetailProps) {
 
   if (!currentResult) {
     return (
-      <main id="main-content" className="flex-1 bg-muted/30" tabIndex={-1}>
-        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-10">
+      <main id="main-content" className="flex-1 bg-background" tabIndex={-1}>
+        <div className="mx-auto max-w-[1500px] px-4 py-7 sm:px-8 sm:py-10">
           <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
             Loading listing…
           </p>
@@ -99,13 +99,13 @@ export function ListingDetail({ id }: ListingDetailProps) {
 
   if (currentResult.error || !currentResult.listing) {
     return (
-      <main id="main-content" className="flex-1 bg-muted/30" tabIndex={-1}>
-        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-10">
+      <main id="main-content" className="flex-1 bg-background" tabIndex={-1}>
+        <div className="mx-auto max-w-[1500px] px-4 py-7 sm:px-8 sm:py-10">
           <Link href="/" className={cn(buttonVariants({ variant: "ghost" }), "-ml-3")}>
             <ArrowLeft aria-hidden="true" data-icon="inline-start" />
             Back to Marketplace
           </Link>
-          <Card className="mt-5">
+          <Card className="mt-5 max-w-2xl">
             <CardHeader>
               <CardTitle role="heading" aria-level={1}>
                 {currentResult.isNotFound
@@ -142,12 +142,12 @@ export function ListingDetail({ id }: ListingDetailProps) {
   const sellerName = listing.seller?.displayName ?? "Marketplace seller";
 
   return (
-    <main id="main-content" className="flex-1 bg-muted/30" tabIndex={-1}>
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-10">
+    <main id="main-content" className="flex-1 bg-background" tabIndex={-1}>
+      <div className="mx-auto max-w-[1500px] px-4 py-7 sm:px-8 sm:py-10">
         <Link
           href={categoryHref}
           className={cn(
-            buttonVariants({ variant: "ghost" }),
+            buttonVariants({ variant: "ghost", size: "sm" }),
             "-ml-3 no-underline",
           )}
         >
@@ -155,8 +155,8 @@ export function ListingDetail({ id }: ListingDetailProps) {
           Back to {category?.label ?? "Marketplace"}
         </Link>
 
-        <article className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(20rem,0.8fr)] lg:items-start">
-          <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl bg-muted">
+        <article className="mt-5 grid items-start gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(20rem,0.8fr)] lg:gap-8">
+          <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-3xl border border-border/70 bg-muted lg:aspect-[1/1]">
             {image ? (
               <Image
                 src={image.url}
@@ -170,83 +170,108 @@ export function ListingDetail({ id }: ListingDetailProps) {
             ) : (
               <ImageIcon
                 aria-hidden="true"
-                className="size-12 text-muted-foreground"
+                className="size-14 text-muted-foreground"
               />
             )}
           </div>
 
-          <div>
-            <p className="text-xl font-bold tracking-tight">
-              {formatMarketplacePrice(listing.price)}
-            </p>
-            <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-              {listing.title}
-            </h1>
-            <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
-              <MapPin aria-hidden="true" className="size-4 shrink-0" />
-              <span>{listing.location}</span>
-              <span aria-hidden="true">·</span>
-              <span>{formatMarketplaceDate(listing.createdAt)}</span>
-            </p>
-
-            <Card className="mt-6">
-              <CardHeader>
-                <CardTitle role="heading" aria-level={2}>
-                  About this item
-                </CardTitle>
-                <CardDescription>Details from the seller</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="whitespace-pre-wrap text-sm leading-6">
-                  {listing.description || "No description provided."}
+          <div className="lg:sticky lg:top-24">
+            <Card className="gap-0">
+              <CardHeader className="gap-3 px-5 pt-6 sm:px-7 sm:pt-8">
+                <p className="text-2xl font-bold tracking-tight text-primary">
+                  {formatMarketplacePrice(listing.price)}
                 </p>
-                <dl className="mt-5 grid gap-4 border-t pt-4 text-sm">
-                  <div>
-                    <dt className="font-medium">Category</dt>
-                    <dd className="mt-1 text-muted-foreground">
-                      {category ? (
-                        <Link
-                          href={categoryHref}
-                          className="underline underline-offset-4 hover:text-primary"
-                        >
-                          {category.label}
-                        </Link>
-                      ) : (
-                        listing.category?.name ?? "Marketplace"
-                      )}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="font-medium">Listed</dt>
-                    <dd className="mt-1 text-muted-foreground">
-                      {formatMarketplaceDate(listing.createdAt)}
-                    </dd>
-                  </div>
-                </dl>
-              </CardContent>
-            </Card>
-
-            <Card className="mt-4">
-              <CardHeader>
-                <CardTitle role="heading" aria-level={2}>
-                  Seller information
+                <CardTitle
+                  role="heading"
+                  aria-level={1}
+                  className="text-2xl font-bold tracking-tight sm:text-3xl"
+                >
+                  {listing.title}
                 </CardTitle>
-                <CardDescription>Seller profile</CardDescription>
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+                  <MapPin
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-primary"
+                  />
+                  <span>{listing.location}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{formatMarketplaceDate(listing.createdAt)}</span>
+                </p>
+                <Link
+                  href={categoryHref}
+                  className="w-fit rounded-full bg-secondary px-3 py-1.5 text-xs font-semibold text-secondary-foreground transition-colors hover:bg-secondary/80"
+                >
+                  {category?.label ?? listing.category?.name ?? "Marketplace"}
+                </Link>
               </CardHeader>
-              <CardContent>
-                <p className="font-semibold">{sellerName}</p>
+              <CardContent className="flex flex-col gap-6 px-5 pb-6 sm:px-7 sm:pb-8">
+                <div className="border-t border-border/70 pt-5">
+                  <CardTitle
+                    role="heading"
+                    aria-level={2}
+                    className="text-base font-semibold tracking-normal normal-case"
+                  >
+                    About this item
+                  </CardTitle>
+                  <CardDescription className="mt-1">
+                    Details from the seller
+                  </CardDescription>
+                  <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-foreground/90">
+                    {listing.description || "No description provided."}
+                  </p>
+                  <dl className="mt-5 grid gap-3 border-t border-border/70 pt-4 text-sm">
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-muted-foreground">Category</dt>
+                      <dd className="text-right font-medium">
+                        {category ? (
+                          <Link
+                            href={categoryHref}
+                            className="text-primary underline-offset-4 hover:underline"
+                          >
+                            {category.label}
+                          </Link>
+                        ) : (
+                          listing.category?.name ?? "Marketplace"
+                        )}
+                      </dd>
+                    </div>
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-muted-foreground">Listed</dt>
+                      <dd className="text-right font-medium">
+                        {formatMarketplaceDate(listing.createdAt)}
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
+
+                <div className="flex items-center gap-3 border-t border-border/70 pt-5">
+                  <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-bold text-primary">
+                    {sellerName.slice(0, 1).toUpperCase()}
+                  </span>
+                  <div className="min-w-0">
+                    <CardTitle
+                      role="heading"
+                      aria-level={2}
+                      className="text-base font-semibold tracking-normal normal-case"
+                    >
+                      Seller information
+                    </CardTitle>
+                    <p className="mt-1 truncate text-sm text-muted-foreground">
+                      {sellerName}
+                    </p>
+                  </div>
+                </div>
               </CardContent>
             </Card>
-
             {listing.status === "active" && listing.seller ? (
-              <div className="mt-4">
+              <div className="mt-5">
                 <MessageSellerForm
                   listingId={listing.id}
                   sellerName={sellerName}
                 />
               </div>
             ) : (
-              <p className="mt-4 text-sm text-muted-foreground">
+              <p className="mt-5 rounded-2xl border border-border/70 bg-card p-5 text-sm text-muted-foreground">
                 Messaging is unavailable for this listing.
               </p>
             )}

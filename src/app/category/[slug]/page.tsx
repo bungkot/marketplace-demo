@@ -18,7 +18,7 @@ export default function CategoryPage(props: CategoryPageProps) {
   return (
     <Suspense
       fallback={
-        <main id="main-content" className="flex-1 bg-muted/30" tabIndex={-1}>
+        <main id="main-content" className="flex-1 bg-background" tabIndex={-1}>
           <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-10">
             <p role="status">Loading category…</p>
           </div>

@@ -40,6 +40,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { marketplaceCategories } from "@/components/layout/sidebar";
 import { formatMarketplacePrice } from "@/components/marketplace/items";
+import { cn } from "@/lib/utils";
 import {
   MAX_LISTING_PHOTOS,
   validateListingPhotos,
@@ -224,8 +225,8 @@ export function CreateListingForm({
       : "Add a price";
 
   return (
-    <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(18rem,0.9fr)]">
-      <Card>
+    <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(19rem,0.82fr)_minmax(0,1.3fr)] lg:gap-8">
+      <Card className="shadow-sm">
         <CardHeader>
           <CardTitle>Listing details</CardTitle>
           <CardDescription>
@@ -260,20 +261,21 @@ export function CreateListingForm({
                     }
                   }}
                   onDrop={handlePhotoDrop}
-                  className={`flex min-h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-6 text-center transition-colors focus-within:ring-2 focus-within:ring-ring/40 ${
+                  className={cn(
+                    "flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed px-4 py-7 text-center transition-colors focus-within:ring-2 focus-within:ring-ring/40",
                     isDragging
                       ? "border-primary bg-primary/5"
-                      : "border-border bg-muted/30 hover:border-primary/50 hover:bg-muted/60"
-                  }`}
+                      : "border-border bg-muted/40 hover:border-primary/50 hover:bg-primary/5",
+                  )}
                 >
                   <ImagePlus
                     aria-hidden="true"
-                    className="size-6 text-primary"
+                    className="size-8 text-primary"
                   />
-                  <span className="text-sm font-semibold">
+                  <span className="text-sm font-semibold text-foreground">
                     Drop photos here or browse
                   </span>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-xs leading-5 text-muted-foreground">
                     JPEG, PNG, GIF, WebP or AVIF · 5 MB max per photo
                   </span>
                   <input
@@ -294,7 +296,7 @@ export function CreateListingForm({
                     {photos.map((photo, index) => (
                       <li
                         key={photo.previewUrl}
-                        className="relative aspect-square overflow-hidden rounded-md border bg-muted"
+                        className="relative aspect-square overflow-hidden rounded-xl border border-border bg-muted"
                       >
                         <Image
                           src={photo.previewUrl}
@@ -362,7 +364,7 @@ export function CreateListingForm({
                     aria-describedby={
                       categoryInvalid ? "listing-category-error" : undefined
                     }
-                    className="w-full rounded-md border border-input px-3"
+                    className="w-full"
                   >
                     <SelectValue placeholder="Choose a category" />
                   </SelectTrigger>
@@ -455,10 +457,11 @@ export function CreateListingForm({
 
             </FieldGroup>
           </CardContent>
-          <CardFooter className="mt-6 flex-col items-stretch gap-3 border-t pt-6">
+          <CardFooter className="mt-6 flex-col items-stretch gap-3 border-t border-border/70 pt-6">
             <Button
               type="submit"
               disabled={isSubmitting || createdListingId !== null}
+              className="h-12 w-full"
             >
               {isSubmitting ? "Publishing listing…" : "Publish listing"}
             </Button>
@@ -502,16 +505,19 @@ export function CreateListingForm({
 
       <section
         aria-labelledby="listing-preview-title"
-        className="lg:sticky lg:top-20"
+        className="lg:sticky lg:top-24"
       >
         <h2
           id="listing-preview-title"
-          className="mb-3 text-lg font-bold tracking-tight"
+          className="mb-3 text-xs font-semibold tracking-[0.16em] text-primary uppercase"
         >
           Live preview
         </h2>
-        <Card aria-label="Listing preview" className="overflow-hidden">
-          <div className="relative aspect-[4/3] bg-muted">
+        <Card
+          aria-label="Listing preview"
+          className="gap-0 overflow-hidden p-0 lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(15rem,0.85fr)]"
+        >
+          <div className="relative aspect-[4/3] overflow-hidden bg-muted lg:aspect-auto lg:min-h-[620px]">
             {photos[0] ? (
               <Image
                 src={photos[0].previewUrl}
@@ -523,33 +529,54 @@ export function CreateListingForm({
               />
             ) : (
               <div className="flex size-full flex-col items-center justify-center gap-2 text-muted-foreground">
-                <ImagePlus aria-hidden="true" className="size-8" />
-                <span className="text-sm">Your first photo appears here</span>
+                <ImagePlus aria-hidden="true" className="size-10 text-primary/70" />
+                <span className="text-sm font-medium">Your first photo appears here</span>
               </div>
             )}
+            <span className="absolute left-4 top-4 rounded-full bg-background/90 px-3 py-1.5 text-xs font-semibold text-foreground shadow-sm">
+              Preview
+            </span>
           </div>
-          <CardContent className="py-5">
-            <p className="text-xl font-bold tracking-tight">
-              {formattedPrice}
-            </p>
-            <h3 className="mt-1 break-words text-base font-semibold">
-              {title.trim() || "Your listing title"}
-            </h3>
-            <p className="mt-2 flex items-center gap-1.5 text-sm text-muted-foreground">
-              <MapPin aria-hidden="true" className="size-4 shrink-0" />
-              <span>{location.trim() || "Your location"}</span>
-            </p>
-            <p className="mt-4 whitespace-pre-wrap text-sm leading-6">
-              {description.trim() || "Your description will appear here."}
-            </p>
-            <dl className="mt-4 grid gap-2 border-t pt-4 text-sm">
+          <CardContent className="flex flex-col gap-5 p-5 sm:p-7 lg:min-h-[620px]">
+            <div>
+              <p className="text-2xl font-bold tracking-tight text-primary">
+                {formattedPrice}
+              </p>
+              <h3 className="mt-2 break-words text-xl font-bold tracking-tight">
+                {title.trim() || "Your listing title"}
+              </h3>
+              <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
+                <MapPin
+                  aria-hidden="true"
+                  className="size-4 shrink-0 text-primary"
+                />
+                <span>{location.trim() || "Your location"}</span>
+              </p>
+            </div>
+            <dl className="grid gap-3 border-y border-border/70 py-4 text-sm">
               <div className="flex justify-between gap-4">
                 <dt className="text-muted-foreground">Category</dt>
-                <dd className="text-right font-medium">
+                <dd className="text-right font-semibold">
                   {selectedCategory?.label ?? "Choose a category"}
                 </dd>
               </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted-foreground">Listing type</dt>
+                <dd className="text-right font-semibold">{listingType.label}</dd>
+              </div>
             </dl>
+            <div>
+              <h3 className="text-sm font-semibold">Description</h3>
+              <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-muted-foreground">
+                {description.trim() || "Your description will appear here."}
+              </p>
+            </div>
+            <div className="mt-auto border-t border-border/70 pt-4">
+              <p className="text-sm font-semibold">Seller profile</p>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                Your account information will appear with the published listing.
+              </p>
+            </div>
           </CardContent>
         </Card>
         <p className="mt-3 text-xs leading-5 text-muted-foreground">

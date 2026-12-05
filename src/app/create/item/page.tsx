@@ -26,17 +26,20 @@ async function CreateItemContent({ searchParams }: CreateItemPageProps) {
   const listingType = getListingType(Array.isArray(type) ? type[0] : type);
 
   return (
-    <main id="main-content" className="flex-1 bg-muted/30" tabIndex={-1}>
-      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-8 sm:py-12">
+    <main id="main-content" className="flex-1 bg-background" tabIndex={-1}>
+      <div className="mx-auto max-w-[1440px] px-4 py-7 sm:px-8 sm:py-10">
         <Link
           href="/create"
-          className="text-sm font-medium text-muted-foreground underline-offset-4 hover:text-primary hover:underline"
+          className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
         >
+          <span aria-hidden="true">←</span>
           Choose another listing type
         </Link>
-        <div className="mt-6">
-          <p className="text-sm font-semibold text-primary">New listing</p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
+        <div className="mt-7 max-w-3xl">
+          <p className="text-xs font-semibold tracking-[0.16em] text-primary uppercase">
+            New listing
+          </p>
+          <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
             {listingType.id === "item"
               ? "Create an item listing"
               : `Create a ${listingType.label.toLowerCase()} listing`}
@@ -54,9 +57,9 @@ async function CreateItemContent({ searchParams }: CreateItemPageProps) {
 
 function CreateItemFallback() {
   return (
-    <main id="main-content" className="flex-1 bg-muted/30" tabIndex={-1}>
-      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-8 sm:py-12">
-        <Card>
+    <main id="main-content" className="flex-1 bg-background" tabIndex={-1}>
+      <div className="mx-auto max-w-[1440px] px-4 py-7 sm:px-8 sm:py-10">
+        <Card className="max-w-3xl">
           <CardHeader>
             <CardTitle>Create a listing</CardTitle>
             <CardDescription>Loading the listing form…</CardDescription>

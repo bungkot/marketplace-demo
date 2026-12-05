@@ -55,7 +55,7 @@ export function Sidebar({ selectedCategoryId }: SidebarProps) {
               return (
                 <li key={id}>
                   <Link
-                    href={id === "all" ? "/" : `/?category=${id}`}
+                    href={id === "all" ? "/" : `/category/${id}`}
                     aria-current={isSelected ? "page" : undefined}
                     className={`inline-flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors md:w-full ${
                       isSelected

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Search, Store } from "lucide-react";
+import { Plus, Search, Store } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 export function Header() {
@@ -31,6 +32,14 @@ export function Header() {
             className="h-10 rounded-full border-0 bg-muted pl-10 text-sm shadow-none focus-visible:border-0 focus-visible:ring-2 focus-visible:ring-primary/30"
           />
         </div>
+        <Button
+          render={<Link href="/create" />}
+          className="h-10 gap-2 px-3 sm:px-4"
+        >
+          <Plus aria-hidden="true" data-icon="inline-start" />
+          <span className="hidden sm:inline">Create listing</span>
+          <span className="sm:hidden">Create</span>
+        </Button>
       </div>
     </header>
   );

@@ -191,6 +191,12 @@ export function getMarketplaceItems(categoryId: string): MarketplaceItem[] {
   return mockMarketplaceItems.filter((item) => item.categoryId === categoryId);
 }
 
+export function getMarketplaceItemById(
+  itemId: string,
+): MarketplaceItem | undefined {
+  return mockMarketplaceItems.find((item) => item.id === itemId);
+}
+
 export function formatMarketplacePrice(price: number): string {
   return price === 0 ? "Free" : priceFormatter.format(price);
 }

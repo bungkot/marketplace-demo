@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   formatMarketplacePrice,
+  getMarketplaceItemById,
   getMarketplaceItems,
 } from "./items";
 
@@ -21,6 +22,18 @@ describe("getMarketplaceItems", () => {
 
   it("returns no listings when a category has no sample data", () => {
     expect(getMarketplaceItems("home-improvement")).toEqual([]);
+  });
+});
+
+describe("getMarketplaceItemById", () => {
+  it("finds a sample listing by its route id", () => {
+    expect(getMarketplaceItemById("film-camera")?.title).toBe(
+      "Vintage film camera",
+    );
+  });
+
+  it("returns undefined for an unknown listing id", () => {
+    expect(getMarketplaceItemById("missing-listing")).toBeUndefined();
   });
 });
 

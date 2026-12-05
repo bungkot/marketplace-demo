@@ -49,7 +49,7 @@ test("category navigation filters listings and marks the active category", async
   await page.goto("/");
   await page.getByRole("link", { name: "Electronics" }).click();
 
-  await expect(page).toHaveURL(/category=electronics/);
+  await expect(page).toHaveURL(/\/category\/electronics$/);
   await expect(
     page.getByRole("heading", { level: 1, name: "Electronics" }),
   ).toBeVisible();
@@ -61,6 +61,63 @@ test("category navigation filters listings and marks the active category", async
       .getByRole("list", { name: "Marketplace listings" })
       .getByRole("listitem"),
   ).toHaveCount(2);
+});
+
+test("listing cards open their generated detail pages", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "View Vintage film camera" }).click();
+
+  await expect(page).toHaveURL(/\/item\/film-camera$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Vintage film camera" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("article").getByText("$120", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("article").getByText("Brooklyn, NY", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Back to Electronics" }),
+  ).toBeVisible();
+});
+
+test("create flow selects a listing type and previews form input", async ({
+  page,
+}) => {
+  await page.goto("/create");
+
+  await expect(
+    page.getByRole("heading", { level: 1, name: "What would you like to list?" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Create vehicle listing" }).click();
+
+  await expect(page).toHaveURL(/\/create\/item\?type=vehicle$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Create a vehicle listing" }),
+  ).toBeVisible();
+
+  await page.getByRole("textbox", { name: "Title" }).fill("City bike");
+  await page.getByRole("spinbutton", { name: "Price (USD)" }).fill("0");
+  await page.getByRole("textbox", { name: "Location" }).fill("Brooklyn, NY");
+  await page
+    .getByRole("textbox", { name: "Description" })
+    .fill("Ready for a new ride.");
+  await page.getByRole("button", { name: "Preview listing" }).click();
+
+  await expect(page.getByRole("status")).toContainText(
+    "Preview ready: City bike — Free in Brooklyn, NY. This demo does not save listings.",
+  );
+});
+
+test("unknown item and category routes show the not-found page", async ({
+  page,
+}) => {
+  await page.goto("/item/missing-listing");
+  await expect(page.getByRole("heading", { name: "404" })).toBeVisible();
+
+  await page.goto("/category/not-a-category");
+  await expect(page.getByRole("heading", { name: "404" })).toBeVisible();
 });
 
 test("saved listing controls toggle their accessible state", async ({

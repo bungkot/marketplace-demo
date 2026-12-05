@@ -20,6 +20,16 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Marketplace routes
+
+- `/` browses all sample listings.
+- `/category/[slug]` displays a category; known categories, including `/category/electronics`, are generated from the sample category list.
+- `/item/[id]` displays a sample listing detail page.
+- `/create` lets you choose a listing type, and `/create/item` provides a form preview.
+
+Listings and categories use local mock data. The create form validates and previews
+input, but it does not upload photos, publish, or persist listings.
+
 ## Testing
 
 Run unit and component integration tests with Vitest:

@@ -32,6 +32,58 @@ previews listing details and local photo selections, but does not upload to a
 server, publish, or persist listings. Item detail pages show sample seller
 information; their message form validates locally and does not send messages.
 
+## Supabase setup
+
+The Supabase client and database schema are prepared, but the marketplace UI
+still uses mock data. To configure a Supabase project:
+
+1. Create a Supabase project and run [`supabase-schema.sql`](./supabase-schema.sql)
+   in its SQL Editor.
+2. Copy [`.env.example`](./.env.example) to `.env.local` and set
+   `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` from
+   the project's Connect panel.
+3. Restart the Next.js development server after changing environment variables.
+
+The SQL enables RLS, makes active listings and categories public, limits listing
+changes and image uploads to authenticated owners, and restricts messages to
+their sender and recipient. The `listing-images` bucket is public for image
+display, but uploads require authentication and a user-owned folder. Never put
+a Supabase secret or service-role key in a `NEXT_PUBLIC_*` variable.
+
+The schema also upgrades the original email-based tables without deleting
+their rows. It attempts to associate legacy records with matching Supabase
+Auth users; listings it cannot associate with an owner and category are moved
+to draft, while unmatched messages stay private. Legacy email columns are
+retained but are not granted to API roles. Review the migrated records before
+removing those columns.
+
+`getSupabaseClient()` in [`src/lib/supabase.ts`](./src/lib/supabase.ts) creates
+a typed browser client and reports a clear error if configuration is missing.
+The server-side client in `src/lib/supabase/server.ts` uses request cookies and
+is created per request. No sign-in UI is implemented yet.
+
+## API routes
+
+- `GET /api/listings` supports title `search`, `category`, `location`,
+  `minPrice`, `maxPrice`, `sort` (`newest`, `price-asc`, or `price-desc`),
+  `limit`, and `offset`. It returns active listings with their category, public
+  seller name, images, and pagination metadata.
+- `POST /api/listings` accepts JSON fields `title`, `categoryId`, `price`,
+  `location`, and optional `description` and `status` (`active` or `draft`).
+- `GET /api/listings/:id` returns a visible listing by UUID.
+- `GET /api/messages?listingId=:uuid` returns messages visible to the signed-in
+  sender or recipient. `POST /api/messages` accepts `listingId` and `body`; the
+  seller is resolved from the listing rather than trusted from the request.
+- `POST /api/upload` accepts `multipart/form-data` with `listingId` and one
+  `file` per request. Only JPEG, PNG, GIF, WebP, and AVIF files up to 5 MB are
+  accepted, with at most five images per listing.
+
+Listing creation, messaging, and uploads require a valid Supabase Auth session
+cookie and a same-origin request. Database RLS remains authoritative if a
+handler check is bypassed. The current marketplace UI still uses mock data and
+does not sign users in or call these endpoints. Add deployment-level rate
+limiting before exposing write endpoints publicly.
+
 ## Testing
 
 Run unit and component integration tests with Vitest:

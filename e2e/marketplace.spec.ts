@@ -78,8 +78,67 @@ test("listing cards open their generated detail pages", async ({ page }) => {
     page.getByRole("article").getByText("Brooklyn, NY", { exact: true }),
   ).toBeVisible();
   await expect(
+    page.getByRole("heading", { name: "About this item" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      "Classic 35mm film camera in good working condition. Includes its lens, strap, and protective case.",
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Sample seller", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("Member since 2022")).toBeVisible();
+  await expect(
     page.getByRole("link", { name: "Back to Electronics" }),
   ).toBeVisible();
+
+  await page.getByRole("textbox", { name: "Your name" }).fill("Casey Buyer");
+  await page
+    .getByRole("textbox", { name: "Your email" })
+    .fill("casey@example.com");
+  await page
+    .getByRole("textbox", { name: "Message" })
+    .fill("Hi, is the camera still available?");
+  await page.getByRole("button", { name: "Send message" }).click();
+  await expect(page.getByRole("status")).toContainText(
+    "Your message is ready, but was not sent. Messaging is not connected in this demo.",
+  );
+});
+
+test("message seller form requires a valid email address", async ({ page }) => {
+  await page.goto("/item/film-camera");
+  await page.getByRole("textbox", { name: "Your name" }).fill("Casey Buyer");
+  const email = page.getByRole("textbox", { name: "Your email" });
+  await email.fill("not-an-email");
+  await page
+    .getByRole("textbox", { name: "Message" })
+    .fill("I would like to know more about this item.");
+  await page.getByRole("button", { name: "Send message" }).click();
+
+  await expect(email).toHaveJSProperty("validity.valid", false);
+  await expect(page.getByRole("status")).toHaveCount(0);
+});
+
+test("item detail remains readable without horizontal overflow on mobile", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/item/film-camera");
+
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Vintage film camera" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Message seller" }),
+  ).toBeVisible();
+
+  const hasHorizontalOverflow = await page.evaluate(
+    () =>
+      document.documentElement.scrollWidth >
+      document.documentElement.clientWidth,
+  );
+  expect(hasHorizontalOverflow).toBe(false);
 });
 
 test("create flow selects a listing type and previews form input", async ({

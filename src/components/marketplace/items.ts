@@ -1,6 +1,7 @@
 export type MarketplaceItem = {
   id: string;
   title: string;
+  description: string;
   price: number;
   location: string;
   listedAt: string;
@@ -9,10 +10,24 @@ export type MarketplaceItem = {
   imageAlt: string;
 };
 
+export type MarketplaceSeller = {
+  name: string;
+  memberSince: string;
+  responseTime: string;
+};
+
+export const sampleMarketplaceSeller: MarketplaceSeller = {
+  name: "Sample seller",
+  memberSince: "2022",
+  responseTime: "Usually replies within a day",
+};
+
 const mockMarketplaceItems: MarketplaceItem[] = [
   {
     id: "film-camera",
     title: "Vintage film camera",
+    description:
+      "Classic 35mm film camera in good working condition. Includes its lens, strap, and protective case.",
     price: 120,
     location: "Brooklyn, NY",
     listedAt: "2 hours ago",
@@ -24,6 +39,8 @@ const mockMarketplaceItems: MarketplaceItem[] = [
   {
     id: "lounge-chair",
     title: "Mid-century lounge chair",
+    description:
+      "Comfortable mid-century lounge chair with a sturdy frame. Gently used and ready for a new home.",
     price: 240,
     location: "Queens, NY",
     listedAt: "1 day ago",
@@ -35,6 +52,8 @@ const mockMarketplaceItems: MarketplaceItem[] = [
   {
     id: "city-bicycle",
     title: "City commuter bicycle",
+    description:
+      "Reliable city bicycle with a comfortable upright ride, working lights, and recently tuned brakes.",
     price: 180,
     location: "Brooklyn, NY",
     listedAt: "4 hours ago",
@@ -46,6 +65,8 @@ const mockMarketplaceItems: MarketplaceItem[] = [
   {
     id: "canvas-sneakers",
     title: "Classic canvas sneakers",
+    description:
+      "Classic canvas sneakers in bright red. Lightly worn, clean, and ready for everyday use.",
     price: 35,
     location: "Jersey City, NJ",
     listedAt: "5 hours ago",
@@ -57,6 +78,8 @@ const mockMarketplaceItems: MarketplaceItem[] = [
   {
     id: "monstera-plant",
     title: "Monstera deliciosa",
+    description:
+      "Healthy monstera with several established leaves. A bright spot and occasional watering will keep it happy.",
     price: 25,
     location: "Brooklyn, NY",
     listedAt: "3 hours ago",
@@ -68,6 +91,8 @@ const mockMarketplaceItems: MarketplaceItem[] = [
   {
     id: "acoustic-guitar",
     title: "Acoustic guitar",
+    description:
+      "Warm-sounding acoustic guitar in good condition. Includes a soft gig bag and a spare set of strings.",
     price: 150,
     location: "Queens, NY",
     listedAt: "1 day ago",
@@ -79,6 +104,8 @@ const mockMarketplaceItems: MarketplaceItem[] = [
   {
     id: "table-lamp",
     title: "Ceramic table lamp",
+    description:
+      "Hand-finished ceramic table lamp with a neutral shade. Works well as a bedside or reading light.",
     price: 40,
     location: "Brooklyn, NY",
     listedAt: "6 hours ago",
@@ -90,6 +117,8 @@ const mockMarketplaceItems: MarketplaceItem[] = [
   {
     id: "classic-watch",
     title: "Minimal stainless steel watch",
+    description:
+      "Minimal stainless steel watch with a clean white dial and adjustable band. Keeps time reliably.",
     price: 80,
     location: "Hoboken, NJ",
     listedAt: "2 days ago",
@@ -101,6 +130,8 @@ const mockMarketplaceItems: MarketplaceItem[] = [
   {
     id: "espresso-maker",
     title: "Compact espresso maker",
+    description:
+      "Compact espresso maker for a small kitchen or coffee corner. Cleaned and ready to use.",
     price: 90,
     location: "Jersey City, NJ",
     listedAt: "1 day ago",
@@ -112,6 +143,8 @@ const mockMarketplaceItems: MarketplaceItem[] = [
   {
     id: "bookshelf",
     title: "Solid wood bookshelf",
+    description:
+      "Solid wood bookshelf with roomy shelves and a warm finish. Structurally sound with light signs of use.",
     price: 65,
     location: "Queens, NY",
     listedAt: "3 days ago",
@@ -123,6 +156,8 @@ const mockMarketplaceItems: MarketplaceItem[] = [
   {
     id: "skateboard",
     title: "Classic street skateboard",
+    description:
+      "Street skateboard with a sturdy deck and smooth-rolling wheels. Great for commuting or cruising.",
     price: 45,
     location: "Brooklyn, NY",
     listedAt: "12 hours ago",
@@ -134,6 +169,8 @@ const mockMarketplaceItems: MarketplaceItem[] = [
   {
     id: "rental-studio",
     title: "Sunny studio apartment",
+    description:
+      "Bright furnished studio with an open layout, convenient transit access, and flexible viewing times.",
     price: 1850,
     location: "Brooklyn, NY",
     listedAt: "1 day ago",
@@ -145,6 +182,8 @@ const mockMarketplaceItems: MarketplaceItem[] = [
   {
     id: "coffee-table",
     title: "Round oak coffee table",
+    description:
+      "Round oak coffee table with a smooth finish and sturdy legs. Fits comfortably in a small living room.",
     price: 110,
     location: "Queens, NY",
     listedAt: "5 hours ago",
@@ -156,6 +195,8 @@ const mockMarketplaceItems: MarketplaceItem[] = [
   {
     id: "free-writing-desk",
     title: "Writing desk - free pickup",
+    description:
+      "Simple writing desk in good condition. Free for pickup; please bring help to carry it.",
     price: 0,
     location: "Brooklyn, NY",
     listedAt: "30 minutes ago",
@@ -167,6 +208,8 @@ const mockMarketplaceItems: MarketplaceItem[] = [
   {
     id: "headphones",
     title: "Wireless over-ear headphones",
+    description:
+      "Wireless over-ear headphones with comfortable ear cups and clear sound. Includes a charging cable.",
     price: 55,
     location: "Hoboken, NJ",
     listedAt: "8 hours ago",

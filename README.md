@@ -29,7 +29,8 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 
 Listings and categories use local mock data. The create form validates and
 previews listing details and local photo selections, but does not upload to a
-server, publish, or persist listings.
+server, publish, or persist listings. Item detail pages show sample seller
+information; their message form validates locally and does not send messages.
 
 ## Testing
 

@@ -7,7 +7,9 @@ import {
   formatMarketplacePrice,
   getMarketplaceItemById,
   getMarketplaceItems,
+  sampleMarketplaceSeller,
 } from "@/components/marketplace/items";
+import { MessageSellerForm } from "@/components/marketplace/message-seller-form";
 import {
   Card,
   CardContent,
@@ -83,13 +85,14 @@ export default async function ItemPage({ params }: ItemPageProps) {
 
             <Card className="mt-6">
               <CardHeader>
-                <CardTitle>Listing details</CardTitle>
-                <CardDescription>
-                  Information available for this sample listing.
-                </CardDescription>
+                <CardTitle role="heading" aria-level={2}>
+                  About this item
+                </CardTitle>
+                <CardDescription>Details from the seller</CardDescription>
               </CardHeader>
               <CardContent>
-                <dl className="grid gap-4 text-sm">
+                <p className="text-sm leading-6">{item.description}</p>
+                <dl className="mt-5 grid gap-4 border-t pt-4 text-sm">
                   <div>
                     <dt className="font-medium">Category</dt>
                     <dd className="mt-1 text-muted-foreground">
@@ -114,6 +117,28 @@ export default async function ItemPage({ params }: ItemPageProps) {
                 </dl>
               </CardContent>
             </Card>
+
+            <Card className="mt-4">
+              <CardHeader>
+                <CardTitle role="heading" aria-level={2}>
+                  Seller information
+                </CardTitle>
+                <CardDescription>Sample profile for this demo</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <p className="font-semibold">{sampleMarketplaceSeller.name}</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Member since {sampleMarketplaceSeller.memberSince}
+                </p>
+                <p className="mt-3 text-sm text-muted-foreground">
+                  {sampleMarketplaceSeller.responseTime}
+                </p>
+              </CardContent>
+            </Card>
+
+            <div className="mt-4">
+              <MessageSellerForm seller={sampleMarketplaceSeller} />
+            </div>
           </div>
         </article>
       </div>

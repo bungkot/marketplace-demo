@@ -15,7 +15,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 type ItemPageProps = {
   params: Promise<{ id: string }>;
@@ -43,14 +44,16 @@ export default async function ItemPage({ params }: ItemPageProps) {
   return (
     <main id="main-content" className="flex-1 bg-muted/30" tabIndex={-1}>
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-10">
-        <Button
-          render={<Link href={categoryHref} />}
-          variant="ghost"
-          className="-ml-3"
+        <Link
+          href={categoryHref}
+          className={cn(
+            buttonVariants({ variant: "ghost" }),
+            "-ml-3 no-underline",
+          )}
         >
           <ArrowLeft aria-hidden="true" data-icon="inline-start" />
           Back to {category?.label ?? "Marketplace"}
-        </Button>
+        </Link>
 
         <article className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(20rem,0.8fr)] lg:items-start">
           <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-muted">

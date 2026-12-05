@@ -27,7 +27,7 @@ async function CreateItemContent({ searchParams }: CreateItemPageProps) {
 
   return (
     <main id="main-content" className="flex-1 bg-muted/30" tabIndex={-1}>
-      <div className="mx-auto max-w-2xl px-4 py-8 sm:px-8 sm:py-12">
+      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-8 sm:py-12">
         <Link
           href="/create"
           className="text-sm font-medium text-muted-foreground underline-offset-4 hover:text-primary hover:underline"
@@ -37,7 +37,9 @@ async function CreateItemContent({ searchParams }: CreateItemPageProps) {
         <div className="mt-6">
           <p className="text-sm font-semibold text-primary">New listing</p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-            Create a {listingType.label.toLowerCase()} listing
+            {listingType.id === "item"
+              ? "Create an item listing"
+              : `Create a ${listingType.label.toLowerCase()} listing`}
           </h1>
           <p className="mt-2 text-sm leading-6 text-muted-foreground sm:text-base">
             Fill in the basics to preview your listing. Nothing is published or
@@ -53,7 +55,7 @@ async function CreateItemContent({ searchParams }: CreateItemPageProps) {
 function CreateItemFallback() {
   return (
     <main id="main-content" className="flex-1 bg-muted/30" tabIndex={-1}>
-      <div className="mx-auto max-w-2xl px-4 py-8 sm:px-8 sm:py-12">
+      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-8 sm:py-12">
         <Card>
           <CardHeader>
             <CardTitle>Create a listing</CardTitle>

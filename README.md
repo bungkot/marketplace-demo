@@ -27,8 +27,9 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 - `/item/[id]` displays a sample listing detail page.
 - `/create` lets you choose a listing type, and `/create/item` provides a form preview.
 
-Listings and categories use local mock data. The create form validates and previews
-input, but it does not upload photos, publish, or persist listings.
+Listings and categories use local mock data. The create form validates and
+previews listing details and local photo selections, but does not upload to a
+server, publish, or persist listings.
 
 ## Testing
 

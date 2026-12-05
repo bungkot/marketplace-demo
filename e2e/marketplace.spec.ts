@@ -97,17 +97,114 @@ test("create flow selects a listing type and previews form input", async ({
     page.getByRole("heading", { level: 1, name: "Create a vehicle listing" }),
   ).toBeVisible();
 
+  await page.getByRole("combobox", { name: "Category" }).click();
+  await page.getByRole("option", { name: "Apparel" }).click();
+
+  await page.locator('input[name="photos"]').setInputFiles({
+    name: "bike.svg",
+    mimeType: "image/svg+xml",
+    buffer: Buffer.from(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="blue"/></svg>',
+    ),
+  });
+  await expect(
+    page.getByRole("list", { name: "Selected photos" }).getByRole("img", {
+      name: "bike.svg",
+    }),
+  ).toBeVisible();
+
   await page.getByRole("textbox", { name: "Title" }).fill("City bike");
   await page.getByRole("spinbutton", { name: "Price (USD)" }).fill("0");
   await page.getByRole("textbox", { name: "Location" }).fill("Brooklyn, NY");
   await page
     .getByRole("textbox", { name: "Description" })
     .fill("Ready for a new ride.");
+  await page
+    .getByRole("textbox", { name: "Contact email" })
+    .fill("seller@example.com");
+
+  const livePreview = page.getByRole("region", { name: "Live preview" });
+  await expect(
+    livePreview.getByRole("heading", { name: "City bike" }),
+  ).toBeVisible();
+  await expect(livePreview.getByText("Apparel", { exact: true })).toBeVisible();
+  await expect(livePreview.getByText("Free", { exact: true })).toBeVisible();
+  await expect(livePreview.getByText("seller@example.com")).toBeVisible();
+
   await page.getByRole("button", { name: "Preview listing" }).click();
 
   await expect(page.getByRole("status")).toContainText(
-    "Preview ready: City bike — Free in Brooklyn, NY. This demo does not save listings.",
+    "Preview ready. Your listing is not published or saved.",
   );
+
+  await page.getByRole("button", { name: "Remove photo 1" }).click();
+  await expect(
+    page.getByRole("list", { name: "Selected photos" }),
+  ).toHaveCount(0);
+});
+
+test("create form reports invalid email and rejects non-image uploads", async ({
+  page,
+}) => {
+  await page.goto("/create/item");
+  await page.getByRole("combobox", { name: "Category" }).click();
+  await page.getByRole("option", { name: "Electronics" }).click();
+  await page.getByRole("textbox", { name: "Title" }).fill("   ");
+  await page.getByRole("spinbutton", { name: "Price (USD)" }).fill("25");
+  await page.getByRole("textbox", { name: "Location" }).fill("Queens, NY");
+  await page
+    .getByRole("textbox", { name: "Description" })
+    .fill("A lamp in good condition.");
+  await page.getByRole("textbox", { name: "Contact email" }).fill("not-an-email");
+  await page.locator('input[name="photos"]').setInputFiles({
+    name: "notes.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("not an image"),
+  });
+
+  await expect(page.getByText("notes.txt: choose an image file.")).toBeVisible();
+  await page.getByRole("button", { name: "Preview listing" }).click();
+  await expect(
+    page.getByText("Enter a valid email address to preview your listing."),
+  ).toBeVisible();
+  await expect(page.getByText("Enter a title for your listing.")).toBeVisible();
+  await expect(page.getByRole("status")).toHaveCount(0);
+});
+
+test("create form accepts a photo dropped onto the upload area", async ({
+  page,
+}) => {
+  await page.goto("/create/item");
+
+  await page.locator('input[name="photos"]').evaluate((input) => {
+    const dropZone = input.closest("label");
+    if (!dropZone) {
+      throw new Error("The photo upload drop zone was not found.");
+    }
+
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(
+      new File(["photo"], "dropped.png", { type: "image/png" }),
+    );
+    dropZone.dispatchEvent(
+      new DragEvent("drop", {
+        bubbles: true,
+        cancelable: true,
+        dataTransfer,
+      }),
+    );
+  });
+
+  await expect(
+    page.getByRole("list", { name: "Selected photos" }).getByRole("img", {
+      name: "dropped.png",
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Live preview" }).getByRole("img", {
+      name: "Preview of dropped.png",
+    }),
+  ).toBeVisible();
 });
 
 test("unknown item and category routes show the not-found page", async ({

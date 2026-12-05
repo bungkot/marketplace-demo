@@ -21,7 +21,11 @@ export function Header() {
           </span>
         </Link>
 
-        <div className="relative min-w-0 flex-1 md:max-w-md">
+        <form
+          method="get"
+          role="search"
+          className="relative min-w-0 flex-1 md:max-w-md"
+        >
           <Search
             aria-hidden="true"
             className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
@@ -29,10 +33,12 @@ export function Header() {
           <Input
             type="search"
             aria-label="Search Marketplace"
+            name="search"
+            maxLength={100}
             placeholder="Search Marketplace"
             className="h-10 rounded-full border-0 bg-muted pl-10 text-sm shadow-none focus-visible:border-0 focus-visible:ring-2 focus-visible:ring-primary/30"
           />
-        </div>
+        </form>
         <Link
           href="/create"
           className={cn(

@@ -38,8 +38,8 @@ export default function CreateListingPage() {
             What would you like to list?
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
-            Choose a listing type to start. This demo form previews listings but
-            does not save them.
+            Choose a listing type to start. You can preview your details before
+            publishing them to the marketplace.
           </p>
         </div>
 

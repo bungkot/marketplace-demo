@@ -3,9 +3,13 @@ import { ItemGrid } from "@/components/marketplace/item-grid";
 
 type MarketplaceBrowserProps = {
   categoryId: string;
+  search?: string;
 };
 
-export function MarketplaceBrowser({ categoryId }: MarketplaceBrowserProps) {
+export function MarketplaceBrowser({
+  categoryId,
+  search,
+}: MarketplaceBrowserProps) {
   const selectedCategory =
     marketplaceCategories.find(({ id }) => id === categoryId) ??
     marketplaceCategories[0];
@@ -43,7 +47,7 @@ export function MarketplaceBrowser({ categoryId }: MarketplaceBrowserProps) {
                 Find something special nearby.
               </p>
             </div>
-            <ItemGrid categoryId={selectedCategory.id} />
+            <ItemGrid categoryId={selectedCategory.id} search={search ?? ""} />
           </section>
         </div>
       </main>

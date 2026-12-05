@@ -28,9 +28,20 @@ describe("validateListingPhotos", () => {
 
     expect(result.accepted).toEqual([photo]);
     expect(result.errors).toEqual([
-      "notes.txt: choose an image file.",
+      "notes.txt: choose a JPEG, PNG, GIF, WebP or AVIF image.",
       "large.png: images must be 5 MB or smaller.",
     ]);
+  });
+
+  it("rejects image MIME types that the upload API does not support", () => {
+    const svg = new File(["<svg />"], "drawing.svg", {
+      type: "image/svg+xml",
+    });
+
+    expect(validateListingPhotos([svg])).toEqual({
+      accepted: [],
+      errors: ["drawing.svg: choose a JPEG, PNG, GIF, WebP or AVIF image."],
+    });
   });
 
   it("enforces the maximum across existing and newly selected photos", () => {

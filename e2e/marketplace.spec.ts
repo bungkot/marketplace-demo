@@ -1,15 +1,170 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page, type Route } from "@playwright/test";
 
-test.beforeEach(async ({ page }) => {
-  await page.route(/\/_next\/image\?/, (route) =>
-    route.fulfill({
+const cameraId = "550e8400-e29b-41d4-a716-446655440000";
+const espressoId = "650e8400-e29b-41d4-a716-446655440000";
+const guitarId = "750e8400-e29b-41d4-a716-446655440000";
+const createdListingId = "850e8400-e29b-41d4-a716-446655440000";
+const timestamp = "2024-05-16T12:00:00.000Z";
+
+function makeListing(
+  id: string,
+  title: string,
+  categoryId: string,
+  price: number,
+  location: string,
+  description: string,
+) {
+  return {
+    id,
+    title,
+    description,
+    price,
+    location,
+    status: "active",
+    categoryId,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+    category: { id: categoryId, name: categoryId },
+    seller: { id: "seller-id", displayName: "Camera seller" },
+    images: [
+      {
+        id: `image-${id}`,
+        objectPath: `seller/${id}/camera.jpg`,
+        sortOrder: 0,
+        url: "https://storage.example.test/camera.jpg",
+      },
+    ],
+  };
+}
+
+const initialListings = [
+  makeListing(
+    cameraId,
+    "Vintage film camera",
+    "electronics",
+    120,
+    "Brooklyn, NY",
+    "Classic 35mm film camera in good working condition. Includes its lens, strap, and protective case.",
+  ),
+  makeListing(
+    espressoId,
+    "Compact espresso maker",
+    "electronics",
+    90,
+    "Jersey City, NJ",
+    "Compact espresso maker, cleaned and ready to use.",
+  ),
+  makeListing(
+    guitarId,
+    "Acoustic guitar",
+    "musical-instruments",
+    150,
+    "Queens, NY",
+    "Warm-sounding acoustic guitar in good condition.",
+  ),
+];
+
+async function installApiMocks(page: Page) {
+  const knownListings = new Map(
+    initialListings.map((listing) => [listing.id, listing]),
+  );
+
+  await page.route("**/api/listings**", async (route: Route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+
+    if (request.method() === "POST") {
+      const input = request.postDataJSON() as {
+        title: string;
+        categoryId: string;
+        price: number;
+        location: string;
+        description: string;
+      };
+      const created = makeListing(
+        createdListingId,
+        input.title,
+        input.categoryId,
+        input.price,
+        input.location,
+        input.description,
+      );
+      knownListings.set(created.id, created);
+      await route.fulfill({ status: 201, json: { data: created } });
+      return;
+    }
+
+    if (url.pathname !== "/api/listings") {
+      const id = url.pathname.split("/").at(-1) ?? "";
+      const listing = knownListings.get(id);
+      await route.fulfill(
+        listing
+          ? { status: 200, json: { data: listing } }
+          : {
+              status: id.includes("-")
+                ? 404
+                : 400,
+              json: {
+                error: {
+                  code: id.includes("-") ? "NOT_FOUND" : "INVALID_ID",
+                  message: "Listing not found.",
+                },
+              },
+            },
+      );
+      return;
+    }
+
+    const category = url.searchParams.get("category");
+    const search = url.searchParams.get("search")?.toLowerCase();
+    const filtered = [...knownListings.values()].filter((listing) => {
+      const categoryMatches = !category || listing.categoryId === category;
+      const searchMatches = !search || listing.title.toLowerCase().includes(search);
+      return categoryMatches && searchMatches;
+    });
+
+    await route.fulfill({
+      status: 200,
+      json: {
+        data: filtered,
+        pagination: {
+          limit: Number(url.searchParams.get("limit") ?? 50),
+          offset: 0,
+          total: filtered.length,
+        },
+      },
+    });
+  });
+
+  await page.route("**/api/upload", async (route: Route) => {
+    await route.fulfill({
+      status: 201,
+      json: { data: { id: "uploaded-image-id" } },
+    });
+  });
+
+  await page.route("**/api/messages", async (route: Route) => {
+    await route.fulfill({
+      status: 201,
+      json: { data: { id: "message-id" } },
+    });
+  });
+
+  await page.route("https://storage.example.test/**", async (route: Route) => {
+    await route.fulfill({
       contentType: "image/svg+xml",
       body: '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480"></svg>',
-    }),
-  );
+    });
+  });
+}
+
+test.beforeEach(async ({ page }) => {
+  await installApiMocks(page);
 });
 
-test("renders the marketplace shell and sample listings", async ({ page }) => {
+test("renders listings from the API and the marketplace shell", async ({
+  page,
+}) => {
   await page.goto("/");
 
   await expect(page.getByRole("banner")).toBeVisible();
@@ -29,10 +184,10 @@ test("renders the marketplace shell and sample listings", async ({ page }) => {
     page
       .getByRole("list", { name: "Marketplace listings" })
       .getByRole("listitem"),
-  ).toHaveCount(15);
+  ).toHaveCount(3);
 
   const firstItemImage = page.getByRole("img", {
-    name: "Vintage camera on a neutral background",
+    name: "Vintage film camera",
   });
   const initialScale = await firstItemImage.evaluate(
     (image) => getComputedStyle(image).scale,
@@ -43,7 +198,7 @@ test("renders the marketplace shell and sample listings", async ({ page }) => {
     .not.toBe(initialScale);
 });
 
-test("category navigation filters listings and marks the active category", async ({
+test("category navigation filters API listings and marks the active category", async ({
   page,
 }) => {
   await page.goto("/");
@@ -63,11 +218,30 @@ test("category navigation filters listings and marks the active category", async
   ).toHaveCount(2);
 });
 
-test("listing cards open their generated detail pages", async ({ page }) => {
+test("search submits a query and filters the API listings", async ({ page }) => {
+  await page.goto("/");
+  const search = page.getByRole("searchbox", { name: "Search Marketplace" });
+  await search.fill("camera");
+  await search.press("Enter");
+
+  await expect(page).toHaveURL(/search=camera/);
+  await expect(
+    page.getByRole("heading", { name: "Vintage film camera" }),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByRole("list", { name: "Marketplace listings" })
+      .getByRole("listitem"),
+  ).toHaveCount(1);
+});
+
+test("listing cards open API detail pages and send real messages", async ({
+  page,
+}) => {
   await page.goto("/");
   await page.getByRole("link", { name: "View Vintage film camera" }).click();
 
-  await expect(page).toHaveURL(/\/item\/film-camera$/);
+  await expect(page).toHaveURL(new RegExp(`/item/${cameraId}$`));
   await expect(
     page.getByRole("heading", { level: 1, name: "Vintage film camera" }),
   ).toBeVisible();
@@ -85,46 +259,25 @@ test("listing cards open their generated detail pages", async ({ page }) => {
       "Classic 35mm film camera in good working condition. Includes its lens, strap, and protective case.",
     ),
   ).toBeVisible();
-  await expect(
-    page.getByText("Sample seller", { exact: true }),
-  ).toBeVisible();
-  await expect(page.getByText("Member since 2022")).toBeVisible();
+  await expect(page.getByText("Camera seller", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Back to Electronics" }),
   ).toBeVisible();
 
-  await page.getByRole("textbox", { name: "Your name" }).fill("Casey Buyer");
-  await page
-    .getByRole("textbox", { name: "Your email" })
-    .fill("casey@example.com");
   await page
     .getByRole("textbox", { name: "Message" })
     .fill("Hi, is the camera still available?");
   await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByRole("status")).toContainText(
-    "Your message is ready, but was not sent. Messaging is not connected in this demo.",
+    "Your message was sent to Camera seller.",
   );
-});
-
-test("message seller form requires a valid email address", async ({ page }) => {
-  await page.goto("/item/film-camera");
-  await page.getByRole("textbox", { name: "Your name" }).fill("Casey Buyer");
-  const email = page.getByRole("textbox", { name: "Your email" });
-  await email.fill("not-an-email");
-  await page
-    .getByRole("textbox", { name: "Message" })
-    .fill("I would like to know more about this item.");
-  await page.getByRole("button", { name: "Send message" }).click();
-
-  await expect(email).toHaveJSProperty("validity.valid", false);
-  await expect(page.getByRole("status")).toHaveCount(0);
 });
 
 test("item detail remains readable without horizontal overflow on mobile", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto("/item/film-camera");
+  await page.goto(`/item/${cameraId}`);
 
   await expect(
     page.getByRole("heading", { level: 1, name: "Vintage film camera" }),
@@ -141,7 +294,7 @@ test("item detail remains readable without horizontal overflow on mobile", async
   expect(hasHorizontalOverflow).toBe(false);
 });
 
-test("create flow selects a listing type and previews form input", async ({
+test("create flow previews and publishes a listing with its image", async ({
   page,
 }) => {
   await page.goto("/create");
@@ -158,17 +311,14 @@ test("create flow selects a listing type and previews form input", async ({
 
   await page.getByRole("combobox", { name: "Category" }).click();
   await page.getByRole("option", { name: "Apparel" }).click();
-
   await page.locator('input[name="photos"]').setInputFiles({
-    name: "bike.svg",
-    mimeType: "image/svg+xml",
-    buffer: Buffer.from(
-      '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="blue"/></svg>',
-    ),
+    name: "bike.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("png image"),
   });
   await expect(
     page.getByRole("list", { name: "Selected photos" }).getByRole("img", {
-      name: "bike.svg",
+      name: "bike.png",
     }),
   ).toBeVisible();
 
@@ -178,9 +328,6 @@ test("create flow selects a listing type and previews form input", async ({
   await page
     .getByRole("textbox", { name: "Description" })
     .fill("Ready for a new ride.");
-  await page
-    .getByRole("textbox", { name: "Contact email" })
-    .fill("seller@example.com");
 
   const livePreview = page.getByRole("region", { name: "Live preview" });
   await expect(
@@ -188,21 +335,52 @@ test("create flow selects a listing type and previews form input", async ({
   ).toBeVisible();
   await expect(livePreview.getByText("Apparel", { exact: true })).toBeVisible();
   await expect(livePreview.getByText("Free", { exact: true })).toBeVisible();
-  await expect(livePreview.getByText("seller@example.com")).toBeVisible();
 
-  await page.getByRole("button", { name: "Preview listing" }).click();
-
-  await expect(page.getByRole("status")).toContainText(
-    "Preview ready. Your listing is not published or saved.",
-  );
-
-  await page.getByRole("button", { name: "Remove photo 1" }).click();
+  await page.getByRole("button", { name: "Publish listing" }).click();
+  await expect(page).toHaveURL(new RegExp(`/item/${createdListingId}$`));
   await expect(
-    page.getByRole("list", { name: "Selected photos" }),
-  ).toHaveCount(0);
+    page.getByRole("heading", { level: 1, name: "City bike" }),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Message seller" })).toBeVisible();
 });
 
-test("create form reports invalid email and rejects non-image uploads", async ({
+test("create form reports API authentication errors without false success", async ({
+  page,
+}) => {
+  await page.route("**/api/listings", async (route) => {
+    if (route.request().method() === "POST") {
+      await route.fulfill({
+        status: 401,
+        json: {
+          error: {
+            code: "UNAUTHENTICATED",
+            message: "Sign in to perform this action.",
+          },
+        },
+      });
+      return;
+    }
+    await route.fallback();
+  });
+
+  await page.goto("/create/item");
+  await page.getByRole("combobox", { name: "Category" }).click();
+  await page.getByRole("option", { name: "Electronics" }).click();
+  await page.getByRole("textbox", { name: "Title" }).fill("Film camera");
+  await page.getByRole("spinbutton", { name: "Price (USD)" }).fill("25");
+  await page.getByRole("textbox", { name: "Location" }).fill("Queens, NY");
+  await page
+    .getByRole("textbox", { name: "Description" })
+    .fill("A camera in good condition.");
+
+  await page.getByRole("button", { name: "Publish listing" }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Sign in to perform this action.",
+  );
+  await expect(page.getByRole("status")).toHaveCount(0);
+});
+
+test("create form validates required data and rejects unsupported image types", async ({
   page,
 }) => {
   await page.goto("/create/item");
@@ -214,19 +392,21 @@ test("create form reports invalid email and rejects non-image uploads", async ({
   await page
     .getByRole("textbox", { name: "Description" })
     .fill("A lamp in good condition.");
-  await page.getByRole("textbox", { name: "Contact email" }).fill("not-an-email");
   await page.locator('input[name="photos"]').setInputFiles({
-    name: "notes.txt",
-    mimeType: "text/plain",
-    buffer: Buffer.from("not an image"),
+    name: "drawing.svg",
+    mimeType: "image/svg+xml",
+    buffer: Buffer.from("<svg />"),
   });
 
-  await expect(page.getByText("notes.txt: choose an image file.")).toBeVisible();
-  await page.getByRole("button", { name: "Preview listing" }).click();
   await expect(
-    page.getByText("Enter a valid email address to preview your listing."),
+    page.getByText(
+      "drawing.svg: choose a JPEG, PNG, GIF, WebP or AVIF image.",
+    ),
   ).toBeVisible();
-  await expect(page.getByText("Enter a title for your listing.")).toBeVisible();
+  await page.getByRole("button", { name: "Publish listing" }).click();
+  await expect(
+    page.getByText("Enter a title for your listing."),
+  ).toBeVisible();
   await expect(page.getByRole("status")).toHaveCount(0);
 });
 
@@ -266,11 +446,9 @@ test("create form accepts a photo dropped onto the upload area", async ({
   ).toBeVisible();
 });
 
-test("unknown item and category routes show the not-found page", async ({
-  page,
-}) => {
+test("handles missing items and invalid categories", async ({ page }) => {
   await page.goto("/item/missing-listing");
-  await expect(page.getByRole("heading", { name: "404" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Listing not found" })).toBeVisible();
 
   await page.goto("/category/not-a-category");
   await expect(page.getByRole("heading", { name: "404" })).toBeVisible();
@@ -293,7 +471,7 @@ test("saved listing controls toggle their accessible state", async ({
   ).toHaveAttribute("aria-pressed", "false");
 });
 
-test("shows an empty state for categories without sample listings", async ({
+test("shows an empty state for categories without listings", async ({
   page,
 }) => {
   await page.goto("/?category=home-improvement");
@@ -302,7 +480,7 @@ test("shows an empty state for categories without sample listings", async ({
     page.getByRole("heading", { level: 1, name: "Home improvement" }),
   ).toBeVisible();
   await expect(page.getByRole("status")).toHaveText(
-    "No sample listings in this category yet.",
+    "No listings in this category yet.",
   );
 });
 

@@ -240,24 +240,24 @@ POST /api/upload        // Upload images to storage
 
 **ItemGrid Component**:
 
-- Replaced mock data with API calls
-- Added search functionality
-- Implemented category filtering
-- Added loading/error states
+- Loads active listings from `GET /api/listings`
+- Submits search terms and category filters to the API
+- Shows loading, empty, retry, and error states
 
 **Create Item Page**:
 
-- Connected form to API
-- Implemented image upload
-- Added success/error handling
-- Real-time preview updates
+- Publishes listing details to `POST /api/listings`
+- Uploads selected photos through `POST /api/upload`
+- Keeps a live preview and reports publish, upload, and API errors
+- Requires an authenticated Supabase session to publish
 
 **Item Detail Page**:
 
-- Dynamic data loading
-- Real messaging functionality
-- Error handling for missing items
-- Success confirmations
+- Loads the listing and seller details from `GET /api/listings/[id]`
+- Sends seller messages through `POST /api/messages`
+- Shows loading, missing-listing, and API error states
+- Confirms successful message delivery
+- Requires an authenticated Supabase session to send messages; this step does not add a sign-in UI
 
 ### Step 12: State Management
 
@@ -265,8 +265,8 @@ POST /api/upload        // Upload images to storage
 
 **Patterns Implemented**:
 
-- Loading spinners for async operations
-- Error boundaries for graceful failures
+- Loading indicators for async operations
+- Inline API error and retry states
 - Success confirmations for user actions
 - Empty states with helpful guidance
 

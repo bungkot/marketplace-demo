@@ -12,20 +12,42 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import type { MarketplaceSeller } from "@/components/marketplace/items";
+import { getApiErrorMessage, requestApi } from "@/lib/api/client";
 
 type MessageSellerFormProps = {
-  seller: MarketplaceSeller;
+  listingId: string;
+  sellerName: string;
 };
 
-export function MessageSellerForm({ seller }: MessageSellerFormProps) {
-  const [messagePrepared, setMessagePrepared] = useState(false);
+export function MessageSellerForm({
+  listingId,
+  sellerName,
+}: MessageSellerFormProps) {
+  const [message, setMessage] = useState("");
+  const [isSending, setIsSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [messageSent, setMessageSent] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setMessagePrepared(true);
+    setIsSending(true);
+    setError(null);
+    setMessageSent(false);
+
+    try {
+      await requestApi<{ data: { id: string } }>("/api/messages", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ listingId, body: message }),
+      });
+      setMessage("");
+      setMessageSent(true);
+    } catch (requestError) {
+      setError(getApiErrorMessage(requestError));
+    } finally {
+      setIsSending(false);
+    }
   }
 
   return (
@@ -35,57 +57,44 @@ export function MessageSellerForm({ seller }: MessageSellerFormProps) {
           Message seller
         </CardTitle>
         <CardDescription>
-          Ask {seller.name} a question about this listing. Messages are not sent
-          from this demo.
+          Ask {sellerName} a question about this listing. Sending requires an
+          authenticated account.
         </CardDescription>
       </CardHeader>
       <form onSubmit={handleSubmit}>
         <CardContent>
           <FieldGroup className="gap-4">
             <Field>
-              <FieldLabel htmlFor="buyer-name">Your name</FieldLabel>
-              <Input
-                id="buyer-name"
-                name="name"
-                autoComplete="name"
-                maxLength={100}
-                required
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="buyer-email">Your email</FieldLabel>
-              <Input
-                id="buyer-email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                maxLength={254}
-                required
-              />
-            </Field>
-            <Field>
               <FieldLabel htmlFor="seller-message">Message</FieldLabel>
               <Textarea
                 id="seller-message"
-                name="message"
                 placeholder="Hi, is this still available?"
-                minLength={10}
-                maxLength={1000}
+                maxLength={2000}
                 required
                 className="min-h-28 resize-y"
+                value={message}
+                onChange={(event) => {
+                  setMessage(event.currentTarget.value);
+                  setError(null);
+                  setMessageSent(false);
+                }}
               />
             </Field>
           </FieldGroup>
         </CardContent>
         <CardFooter className="mt-5 flex-col items-stretch gap-3 border-t pt-5">
-          <Button type="submit">
-            Send message
+          <Button type="submit" disabled={isSending || messageSent}>
+            {isSending ? "Sending…" : messageSent ? "Message sent" : "Send message"}
             <Send aria-hidden="true" data-icon="inline-end" />
           </Button>
-          {messagePrepared ? (
+          {error ? (
+            <p role="alert" className="text-sm text-destructive">
+              Couldn&apos;t send your message: {error}
+            </p>
+          ) : null}
+          {messageSent ? (
             <p role="status" className="text-sm text-muted-foreground">
-              Your message is ready, but was not sent. Messaging is not
-              connected in this demo.
+              Your message was sent to {sellerName}.
             </p>
           ) : null}
         </CardFooter>

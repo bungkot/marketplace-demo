@@ -6,6 +6,14 @@ export type ListingPhotoValidation = {
   errors: string[];
 };
 
+const supportedListingPhotoTypes = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/gif",
+  "image/webp",
+  "image/avif",
+]);
+
 export function validateListingPhotos(
   files: readonly File[],
   currentCount = 0,
@@ -14,8 +22,8 @@ export function validateListingPhotos(
   const errors: string[] = [];
 
   for (const file of files) {
-    if (!file.type.startsWith("image/")) {
-      errors.push(`${file.name}: choose an image file.`);
+    if (!supportedListingPhotoTypes.has(file.type.toLowerCase())) {
+      errors.push(`${file.name}: choose a JPEG, PNG, GIF, WebP or AVIF image.`);
       continue;
     }
 

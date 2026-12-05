@@ -9,6 +9,8 @@ import {
   type DragEvent,
   type FormEvent,
 } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ImagePlus, MapPin, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -43,6 +45,8 @@ import {
   validateListingPhotos,
 } from "@/components/marketplace/listing-form-utils";
 import type { ListingType } from "@/components/marketplace/listing-types";
+import { getApiErrorMessage, requestApi } from "@/lib/api/client";
+import type { ListingApiItem } from "@/lib/api/listing-response";
 
 type CreateListingFormProps = {
   listingType: ListingType;
@@ -58,6 +62,7 @@ const categories = marketplaceCategories.filter(({ id }) => id !== "all");
 export function CreateListingForm({
   listingType,
 }: CreateListingFormProps) {
+  const router = useRouter();
   const [title, setTitle] = useState("");
   const [categoryId, setCategoryId] = useState(
     listingType.defaultCategoryId ?? "",
@@ -65,15 +70,14 @@ export function CreateListingForm({
   const [price, setPrice] = useState("");
   const [location, setLocation] = useState("");
   const [description, setDescription] = useState("");
-  const [email, setEmail] = useState("");
   const [photos, setPhotos] = useState<ListingPhoto[]>([]);
   const [photoErrors, setPhotoErrors] = useState<string[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const [hasSubmitted, setHasSubmitted] = useState(false);
-  const [emailInvalid, setEmailInvalid] = useState(false);
-  const [previewNotice, setPreviewNotice] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submissionError, setSubmissionError] = useState<string | null>(null);
+  const [createdListingId, setCreatedListingId] = useState<string | null>(null);
   const photoUrls = useRef(new Set<string>());
-  const emailInput = useRef<HTMLInputElement>(null);
 
   useEffect(
     () => () => {
@@ -108,7 +112,6 @@ export function CreateListingForm({
     }
 
     setPhotoErrors(result.errors);
-    setPreviewNotice(false);
   }
 
   function handlePhotoChange(event: ChangeEvent<HTMLInputElement>) {
@@ -132,14 +135,12 @@ export function CreateListingForm({
       currentPhotos.filter((photo) => photo.previewUrl !== previewUrl),
     );
     setPhotoErrors([]);
-    setPreviewNotice(false);
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setHasSubmitted(true);
-    const isEmailValid = emailInput.current?.validity.valid ?? false;
-    setEmailInvalid(!isEmailValid);
+    setSubmissionError(null);
 
     if (
       !categoryId ||
@@ -148,15 +149,62 @@ export function CreateListingForm({
       !description.trim() ||
       !event.currentTarget.checkValidity()
     ) {
-      setPreviewNotice(false);
       return;
     }
 
-    setPreviewNotice(true);
-  }
+    if (
+      parsedPrice === null ||
+      !Number.isFinite(parsedPrice) ||
+      parsedPrice < 0 ||
+      createdListingId
+    ) {
+      return;
+    }
 
-  function clearPreviewNotice() {
-    setPreviewNotice(false);
+    setIsSubmitting(true);
+    let savedListingId: string | null = null;
+    let uploadedPhotoCount = 0;
+
+    try {
+      const result = await requestApi<{ data: ListingApiItem }>(
+        "/api/listings",
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            title,
+            categoryId,
+            price: parsedPrice,
+            location,
+            description,
+            status: "active",
+          }),
+        },
+      );
+      savedListingId = result.data.id;
+      setCreatedListingId(savedListingId);
+
+      for (const photo of photos) {
+        const formData = new FormData();
+        formData.set("listingId", savedListingId);
+        formData.set("file", photo.file);
+        await requestApi<{ data: { id: string } }>("/api/upload", {
+          method: "POST",
+          body: formData,
+        });
+        uploadedPhotoCount += 1;
+      }
+
+      router.push(`/item/${encodeURIComponent(savedListingId)}`);
+    } catch (requestError) {
+      setSubmissionError(
+        savedListingId
+          ? `The listing was created, but ${uploadedPhotoCount} of ${photos.length} photos uploaded. ${getApiErrorMessage(requestError)}`
+          : getApiErrorMessage(requestError),
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   const formattedPrice =
@@ -172,8 +220,8 @@ export function CreateListingForm({
         <CardHeader>
           <CardTitle>Listing details</CardTitle>
           <CardDescription>
-            Add clear photos and accurate details to help local buyers.
-            Photos stay in this browser preview and are not uploaded.
+            Add clear photos and accurate details to help local buyers. An
+            authenticated account is required to publish a listing.
           </CardDescription>
         </CardHeader>
         <form noValidate onSubmit={handleSubmit}>
@@ -217,7 +265,7 @@ export function CreateListingForm({
                     Drop photos here or browse
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    JPG, PNG, GIF or WebP · 5 MB max per photo
+                    JPEG, PNG, GIF, WebP or AVIF · 5 MB max per photo
                   </span>
                   <input
                     id="listing-photos"
@@ -286,10 +334,7 @@ export function CreateListingForm({
                   required
                   value={title}
                   aria-invalid={titleInvalid}
-                  onChange={(event) => {
-                    setTitle(event.currentTarget.value);
-                    clearPreviewNotice();
-                  }}
+                  onChange={(event) => setTitle(event.currentTarget.value)}
                 />
                 {titleInvalid ? (
                   <FieldError>Enter a title for your listing.</FieldError>
@@ -300,10 +345,7 @@ export function CreateListingForm({
                 <FieldLabel htmlFor="listing-category">Category</FieldLabel>
                 <Select
                   value={categoryId}
-                  onValueChange={(value) => {
-                    setCategoryId(value ?? "");
-                    clearPreviewNotice();
-                  }}
+                  onValueChange={(value) => setCategoryId(value ?? "")}
                 >
                   <SelectTrigger
                     id="listing-category"
@@ -343,15 +385,12 @@ export function CreateListingForm({
                   name="price"
                   type="number"
                   min="0"
-                  step="1"
+                  step="0.01"
                   placeholder="0"
                   required
                   value={price}
                   aria-invalid={priceInvalid}
-                  onChange={(event) => {
-                    setPrice(event.currentTarget.value);
-                    clearPreviewNotice();
-                  }}
+                  onChange={(event) => setPrice(event.currentTarget.value)}
                 />
                 {priceInvalid ? (
                   <FieldError>Enter a price of zero or more.</FieldError>
@@ -373,10 +412,7 @@ export function CreateListingForm({
                   required
                   value={location}
                   aria-invalid={locationInvalid}
-                  onChange={(event) => {
-                    setLocation(event.currentTarget.value);
-                    clearPreviewNotice();
-                  }}
+                  onChange={(event) => setLocation(event.currentTarget.value)}
                 />
                 {locationInvalid ? (
                   <FieldError>Enter your listing location.</FieldError>
@@ -395,10 +431,9 @@ export function CreateListingForm({
                   required
                   value={description}
                   aria-invalid={descriptionInvalid}
-                  onChange={(event) => {
-                    setDescription(event.currentTarget.value);
-                    clearPreviewNotice();
-                  }}
+                  onChange={(event) =>
+                    setDescription(event.currentTarget.value)
+                  }
                 />
                 {descriptionInvalid ? (
                   <FieldError>Add a short description.</FieldError>
@@ -409,44 +444,35 @@ export function CreateListingForm({
                 )}
               </Field>
 
-              <Field data-invalid={emailInvalid ? "true" : undefined}>
-                <FieldLabel htmlFor="listing-email">Contact email</FieldLabel>
-                <Input
-                  ref={emailInput}
-                  id="listing-email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="you@example.com"
-                  maxLength={254}
-                  required
-                  value={email}
-                  aria-invalid={emailInvalid}
-                  onChange={(event) => {
-                    setEmail(event.currentTarget.value);
-                    if (hasSubmitted) {
-                      setEmailInvalid(!event.currentTarget.validity.valid);
-                    }
-                    clearPreviewNotice();
-                  }}
-                />
-                {emailInvalid ? (
-                  <FieldError>
-                    Enter a valid email address to preview your listing.
-                  </FieldError>
-                ) : (
-                  <FieldDescription>
-                    Your email is only shown in this local preview.
-                  </FieldDescription>
-                )}
-              </Field>
             </FieldGroup>
           </CardContent>
           <CardFooter className="mt-6 flex-col items-stretch gap-3 border-t pt-6">
-            <Button type="submit">Preview listing</Button>
-            {previewNotice ? (
+            <Button
+              type="submit"
+              disabled={isSubmitting || createdListingId !== null}
+            >
+              {isSubmitting ? "Publishing listing…" : "Publish listing"}
+            </Button>
+            {submissionError ? (
+              <p role="alert" className="text-sm text-destructive">
+                {submissionError}
+                {createdListingId ? (
+                  <>
+                    {" "}
+                    <Link
+                      href={`/item/${encodeURIComponent(createdListingId)}`}
+                      className="font-medium underline underline-offset-4"
+                    >
+                      View the listing
+                    </Link>
+                    .
+                  </>
+                ) : null}
+              </p>
+            ) : null}
+            {createdListingId && !submissionError ? (
               <p role="status" className="text-sm text-muted-foreground">
-                Preview ready. Your listing is not published or saved.
+                Listing created. Opening its detail page…
               </p>
             ) : null}
           </CardFooter>
@@ -502,18 +528,12 @@ export function CreateListingForm({
                   {selectedCategory?.label ?? "Choose a category"}
                 </dd>
               </div>
-              <div className="flex justify-between gap-4">
-                <dt className="text-muted-foreground">Contact</dt>
-                <dd className="break-all text-right font-medium">
-                  {email.trim() || "Your email"}
-                </dd>
-              </div>
             </dl>
           </CardContent>
         </Card>
         <p className="mt-3 text-xs leading-5 text-muted-foreground">
-          This preview is local to your browser. Photos and listing details
-          aren&apos;t uploaded or saved.
+          This preview updates as you edit. Photos and listing details are
+          uploaded when you publish.
         </p>
       </section>
     </div>

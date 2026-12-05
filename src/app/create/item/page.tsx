@@ -42,8 +42,8 @@ async function CreateItemContent({ searchParams }: CreateItemPageProps) {
               : `Create a ${listingType.label.toLowerCase()} listing`}
           </h1>
           <p className="mt-2 text-sm leading-6 text-muted-foreground sm:text-base">
-            Fill in the basics to preview your listing. Nothing is published or
-            saved in this demo.
+            Fill in the basics to preview and publish your listing. You need an
+            authenticated account to save it.
           </p>
         </div>
         <CreateListingForm listingType={listingType} />

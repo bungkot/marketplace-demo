@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { ItemGrid } from "./item-grid";
@@ -9,70 +9,117 @@ vi.mock("next/image", () => ({
   ),
 }));
 
+const listing = {
+  id: "550e8400-e29b-41d4-a716-446655440000",
+  title: "Vintage film camera",
+  description: "A film camera in good condition.",
+  price: 120,
+  location: "Brooklyn, NY",
+  status: "active" as const,
+  categoryId: "electronics",
+  createdAt: "2024-05-16T12:00:00.000Z",
+  updatedAt: "2024-05-16T12:00:00.000Z",
+  category: { id: "electronics", name: "Electronics" },
+  seller: { id: "seller-id", displayName: "Camera seller" },
+  images: [
+    {
+      id: "image-id",
+      objectPath: "seller/listing/image.jpg",
+      sortOrder: 0,
+      url: "https://images.example.test/camera.jpg",
+    },
+  ],
+};
+
+function installFetch(response: Response) {
+  const fetchMock = vi.fn().mockResolvedValue(response);
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
 describe("ItemGrid", () => {
-  it("renders accessible listing cards with their price and location", () => {
-    render(<ItemGrid categoryId="all" />);
-
-    const listings = screen.getByRole("list", {
-      name: "Marketplace listings",
-    });
-
-    expect(within(listings).getAllByRole("listitem")).toHaveLength(15);
-    expect(
-      within(listings).getByRole("heading", {
-        name: "Vintage film camera",
+  it("loads real listings using the selected category and search term", async () => {
+    const fetchMock = installFetch(
+      Response.json({
+        data: [listing],
+        pagination: { limit: 50, offset: 0, total: 1 },
       }),
-    ).toBeInTheDocument();
-    expect(within(listings).getByText("$1,850")).toBeInTheDocument();
-    expect(within(listings).getByText("Free")).toBeInTheDocument();
-    expect(
-      within(listings).getByRole("img", {
-        name: "Vintage camera on a neutral background",
-      }),
-    ).toBeInTheDocument();
-  });
-
-  it("shows only items in the selected category", () => {
-    render(<ItemGrid categoryId="electronics" />);
-
-    const listings = screen.getByRole("list", {
-      name: "Marketplace listings",
-    });
-
-    expect(within(listings).getAllByRole("listitem")).toHaveLength(2);
-    expect(
-      within(listings).getByRole("heading", {
-        name: "Compact espresso maker",
-      }),
-    ).toBeInTheDocument();
-    expect(
-      within(listings).queryByRole("heading", {
-        name: "Vintage film camera",
-      }),
-    ).toBeInTheDocument();
-    expect(
-      within(listings).queryByRole("heading", {
-        name: "City commuter bicycle",
-      }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("renders an announced empty state when a category has no listings", () => {
-    render(<ItemGrid categoryId="home-improvement" />);
-
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "No sample listings in this category yet.",
     );
+
+    render(<ItemGrid categoryId="electronics" search="  camera  " />);
+
+    const listings = await screen.findByRole("list", {
+      name: "Marketplace listings",
+    });
+    expect(within(listings).getAllByRole("listitem")).toHaveLength(1);
     expect(
-      screen.queryByRole("list", { name: "Marketplace listings" }),
-    ).not.toBeInTheDocument();
+      within(listings).getByRole("heading", {
+        name: "Vintage film camera",
+      }),
+    ).toBeInTheDocument();
+    expect(within(listings).getByText("$120")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/listings?limit=50&category=electronics&search=camera",
+      { signal: expect.any(AbortSignal) },
+    );
+  });
+
+  it("shows loading and empty states for the API request", async () => {
+    installFetch(
+      Response.json({
+        data: [],
+        pagination: { limit: 50, offset: 0, total: 0 },
+      }),
+    );
+
+    render(<ItemGrid categoryId="home-improvement" search="" />);
+
+    expect(screen.getByRole("status")).toHaveTextContent("Loading listings");
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "No listings in this category yet.",
+    );
+  });
+
+  it("shows API errors and can retry the request", async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json(
+          { error: { code: "UNAUTHENTICATED", message: "Sign in first." } },
+          { status: 401 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        Response.json({
+          data: [listing],
+          pagination: { limit: 50, offset: 0, total: 1 },
+        }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<ItemGrid categoryId="all" search="" />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Sign in first.");
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(
+      await screen.findByRole("heading", { name: "Vintage film camera" }),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
   });
 
   it("toggles the saved state accessibly", async () => {
     const user = userEvent.setup();
-    render(<ItemGrid categoryId="electronics" />);
+    installFetch(
+      Response.json({
+        data: [listing],
+        pagination: { limit: 50, offset: 0, total: 1 },
+      }),
+    );
 
-    const saveButton = screen.getByRole("button", {
+    render(<ItemGrid categoryId="all" search="" />);
+
+    const saveButton = await screen.findByRole("button", {
       name: "Save Vintage film camera",
     });
     expect(saveButton).toHaveAttribute("aria-pressed", "false");

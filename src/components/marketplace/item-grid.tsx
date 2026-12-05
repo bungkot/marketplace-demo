@@ -2,23 +2,70 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
-import { Heart, MapPin } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Heart, ImageIcon, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  formatMarketplacePrice,
-  getMarketplaceItems,
-} from "@/components/marketplace/items";
+import { formatMarketplaceDate, formatMarketplacePrice } from "@/components/marketplace/items";
+import { getApiErrorMessage, requestApi } from "@/lib/api/client";
+import type { ListingApiItem } from "@/lib/api/listing-response";
 
 type ItemGridProps = {
   categoryId: string;
+  search: string;
 };
 
-export function ItemGrid({ categoryId }: ItemGridProps) {
+type ListingResult = {
+  key: string;
+  items: ListingApiItem[];
+  error: string | null;
+};
+
+export function ItemGrid({ categoryId, search }: ItemGridProps) {
   const [savedItemIds, setSavedItemIds] = useState<Set<string>>(
     () => new Set(),
   );
-  const items = getMarketplaceItems(categoryId);
+  const [result, setResult] = useState<ListingResult | null>(null);
+  const [requestNumber, setRequestNumber] = useState(0);
+  const requestKey = JSON.stringify([categoryId, search, requestNumber]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const query = new URLSearchParams({ limit: "50" });
+    const normalizedSearch = search.trim();
+
+    if (categoryId !== "all") {
+      query.set("category", categoryId);
+    }
+    if (normalizedSearch) {
+      query.set("search", normalizedSearch);
+    }
+
+    async function loadItems() {
+      try {
+        const result = await requestApi<{
+          data: ListingApiItem[];
+          pagination: { limit: number; offset: number; total: number };
+        }>(`/api/listings?${query}`, { signal: controller.signal });
+
+        if (!controller.signal.aborted) {
+          setResult({ key: requestKey, items: result.data, error: null });
+        }
+      } catch (requestError) {
+        if (!controller.signal.aborted) {
+          setResult({
+            key: requestKey,
+            items: [],
+            error: getApiErrorMessage(requestError),
+          });
+        }
+      }
+    }
+
+    void loadItems();
+    return () => controller.abort();
+  }, [categoryId, requestKey, search]);
+
+  const currentResult = result?.key === requestKey ? result : null;
 
   function toggleSaved(itemId: string) {
     setSavedItemIds((currentSavedItemIds) => {
@@ -34,13 +81,41 @@ export function ItemGrid({ categoryId }: ItemGridProps) {
     });
   }
 
-  if (items.length === 0) {
+  if (!currentResult) {
+    return (
+      <p role="status" aria-live="polite" className="py-8 text-sm text-muted-foreground">
+        Loading listings…
+      </p>
+    );
+  }
+
+  if (currentResult.error) {
+    return (
+      <div className="rounded-xl border bg-card px-5 py-6">
+        <p role="alert" className="text-sm text-destructive">
+          Couldn&apos;t load listings: {currentResult.error}
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          className="mt-4"
+          onClick={() => setRequestNumber((current) => current + 1)}
+        >
+          Try again
+        </Button>
+      </div>
+    );
+  }
+
+  if (currentResult.items.length === 0) {
     return (
       <p
         role="status"
         className="rounded-xl border bg-card px-5 py-8 text-sm text-muted-foreground"
       >
-        No sample listings in this category yet.
+        {search.trim()
+          ? `No listings found for “${search.trim()}”.`
+          : "No listings in this category yet."}
       </p>
     );
   }
@@ -50,8 +125,9 @@ export function ItemGrid({ categoryId }: ItemGridProps) {
       aria-label="Marketplace listings"
       className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
     >
-      {items.map((item, index) => {
+      {currentResult.items.map((item, index) => {
         const isSaved = savedItemIds.has(item.id);
+        const image = item.images[0];
 
         return (
           <li key={item.id}>
@@ -62,14 +138,22 @@ export function ItemGrid({ categoryId }: ItemGridProps) {
                   aria-label={`View ${item.title}`}
                   className="absolute inset-0"
                 >
-                  <Image
-                    src={item.image}
-                    alt={item.imageAlt}
-                    fill
-                    loading={index < 4 ? "eager" : "lazy"}
-                    sizes="(min-width: 1536px) 18vw, (min-width: 1024px) 22vw, (min-width: 640px) 45vw, 90vw"
-                    className="object-cover transition-transform duration-300 ease-out group-hover:scale-105"
-                  />
+                  {image ? (
+                    <Image
+                      src={image.url}
+                      alt={item.title}
+                      fill
+                      unoptimized
+                      loading={index < 4 ? "eager" : "lazy"}
+                      sizes="(min-width: 1536px) 18vw, (min-width: 1024px) 22vw, (min-width: 640px) 45vw, 90vw"
+                      className="object-cover transition-transform duration-300 ease-out group-hover:scale-105"
+                    />
+                  ) : (
+                    <span className="flex size-full items-center justify-center text-muted-foreground">
+                      <ImageIcon aria-hidden="true" className="size-10" />
+                      <span className="sr-only">No photo available</span>
+                    </span>
+                  )}
                 </Link>
                 <Button
                   type="button"
@@ -108,7 +192,9 @@ export function ItemGrid({ categoryId }: ItemGridProps) {
                   <MapPin aria-hidden="true" className="size-3.5 shrink-0" />
                   <span className="truncate">{item.location}</span>
                   <span aria-hidden="true">·</span>
-                  <span className="shrink-0">{item.listedAt}</span>
+                  <span className="shrink-0">
+                    {formatMarketplaceDate(item.createdAt)}
+                  </span>
                 </div>
               </div>
             </article>

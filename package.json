@@ -2,6 +2,11 @@
   "name": "marketplace-demo",
   "version": "0.1.0",
   "private": true,
+  "description": "A demo marketplace facebook-like application built with Next.js, React, and Tailwind CSS.",
+  "author": {
+    "name": "Hendra Dwi Saputra",
+    "email": "hendra@usa.com"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",

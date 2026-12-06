@@ -54,6 +54,8 @@ changes and image uploads to authenticated owners, and restricts messages to
 their sender and recipient. The `listing-images` bucket is public for image
 display, but uploads require authentication and a user-owned folder. Never put
 a Supabase secret or service-role key in a `NEXT_PUBLIC_*` variable.
+See the [RLS policy matrix](./docs/RLS-POLICY-MATRIX.md) for a table of access
+rules and a prompt for reviewing them with Supabase AI.
 
 The schema also upgrades the original email-based tables without deleting
 their rows. It attempts to associate legacy records with matching Supabase

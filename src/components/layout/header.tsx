@@ -1,7 +1,6 @@
+import { Suspense } from "react";
 import Link from "next/link";
-import { Plus, Search, Store } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { Search, Store } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { AuthActions } from "@/components/auth/auth-actions";
 
@@ -41,15 +40,9 @@ export function Header() {
           />
         </form>
         <div className="col-start-3 row-start-1 flex items-center justify-end gap-2">
-          <AuthActions />
-          <Link
-            href="/create"
-            className={cn(buttonVariants(), "h-10 gap-2 px-3 sm:px-4")}
-          >
-            <Plus aria-hidden="true" data-icon="inline-start" />
-            <span className="hidden sm:inline">Create listing</span>
-            <span className="sm:hidden">Create</span>
-          </Link>
+          <Suspense fallback={null}>
+            <AuthActions />
+          </Suspense>
         </div>
       </div>
     </header>

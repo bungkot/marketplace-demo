@@ -2,22 +2,24 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { usePathname } from "next/navigation";
+import { Plus } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { getApiErrorMessage } from "@/lib/api/client";
 import { getSupabaseClient } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
-type AuthUser = {
-  email: string | undefined;
-};
-
 export function AuthActions() {
-  const [user, setUser] = useState<AuthUser | null>(null);
+  const pathname = usePathname();
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [isSigningOut, setIsSigningOut] = useState(false);
 
   useEffect(() => {
+    if (pathname === "/auth") {
+      return;
+    }
+
     let isMounted = true;
     let receivedAuthEvent = false;
     let unsubscribe: (() => void) | undefined;
@@ -30,7 +32,7 @@ export function AuthActions() {
         } = supabase.auth.onAuthStateChange((_event, session) => {
           receivedAuthEvent = true;
           if (isMounted) {
-            setUser(session?.user ? { email: session.user.email } : null);
+            setIsAuthenticated(Boolean(session?.user));
             setError(null);
             setIsLoading(false);
           }
@@ -45,7 +47,7 @@ export function AuthActions() {
         }
 
         const { data, error: sessionError } = result;
-        setUser(data.session?.user ? { email: data.session.user.email } : null);
+        setIsAuthenticated(Boolean(data.session?.user));
         setError(sessionError?.message ?? null);
         setIsLoading(false);
       })
@@ -60,22 +62,10 @@ export function AuthActions() {
       isMounted = false;
       unsubscribe?.();
     };
-  }, []);
+  }, [pathname]);
 
-  async function signOut() {
-    setIsSigningOut(true);
-    setError(null);
-
-    try {
-      const { error: signOutError } = await getSupabaseClient().auth.signOut();
-      if (signOutError) {
-        setError(signOutError.message);
-      }
-    } catch (signOutError) {
-      setError(getApiErrorMessage(signOutError));
-    } finally {
-      setIsSigningOut(false);
-    }
+  if (pathname === "/auth") {
+    return null;
   }
 
   return (
@@ -93,30 +83,20 @@ export function AuthActions() {
         <span role="status" className="sr-only">
           Checking account
         </span>
-      ) : user ? (
-        <>
-          <span
-            className="hidden max-w-36 truncate text-xs text-muted-foreground sm:inline"
-            title={user.email ?? "Signed in"}
-          >
-            {user.email ?? "Signed in"}
-          </span>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={isSigningOut}
-            onClick={signOut}
-          >
-            {isSigningOut ? "Signing out…" : "Sign out"}
-          </Button>
-        </>
+      ) : isAuthenticated ? (
+        <Link
+          href="/create"
+          className={cn(buttonVariants(), "h-10 gap-2 px-3 sm:px-4")}
+        >
+          <Plus aria-hidden="true" data-icon="inline-start" />
+          Create Listing
+        </Link>
       ) : (
         <Link
           href="/auth"
           className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
         >
-          Sign in
+          Sign In
         </Link>
       )}
     </div>

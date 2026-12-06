@@ -1,8 +1,10 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Search, Store } from "lucide-react";
+import { Bell, Mail, Search, Store } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AuthActions } from "@/components/auth/auth-actions";
+import { cn } from "@/lib/utils";
 
 export function Header() {
   return (
@@ -40,9 +42,36 @@ export function Header() {
           />
         </form>
         <div className="col-start-3 row-start-1 flex items-center justify-end gap-2">
-          <Suspense fallback={null}>
-            <AuthActions />
-          </Suspense>
+          <nav
+            aria-label="Header actions"
+            className="flex items-center gap-1 sm:gap-2"
+          >
+            <Link
+              href="/create#buyer-messages-heading"
+              aria-label="Messages"
+              title="Messages"
+              className={cn(
+                buttonVariants({ variant: "ghost", size: "icon" }),
+                "text-muted-foreground",
+              )}
+            >
+              <Mail aria-hidden="true" className="size-5" />
+            </Link>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Notifications"
+              title="Notifications coming soon"
+              disabled
+              className="text-muted-foreground"
+            >
+              <Bell aria-hidden="true" className="size-5" />
+            </Button>
+            <Suspense fallback={null}>
+              <AuthActions />
+            </Suspense>
+          </nav>
         </div>
       </div>
     </header>

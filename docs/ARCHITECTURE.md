@@ -55,5 +55,12 @@ RESTful endpoints with:
 ├── Error handling and validation
 ├── Type-safe responses
 └── Security considerations
-
 ```
+
+### Messaging:
+
+- Buyers can send a message from an active listing's detail page; sending requires authentication.
+- Each new message stores the authenticated buyer as `sender_id` and the listing owner as `recipient_id`.
+- Authenticated sellers view incoming messages in the `/create` sidebar, below the listing setup card; `/messages` redirects to `/create`.
+- The inbox API derives the recipient from the authenticated session and paginates results; clients cannot choose another user's inbox.
+- Message access is additionally restricted by the `messages` table's participant-only RLS policy.

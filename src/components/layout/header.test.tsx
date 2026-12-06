@@ -12,7 +12,6 @@ const {
   unsubscribeMock,
   routerReplaceMock,
   routerRefreshMock,
-  usePathnameMock,
   useRouterMock,
 } = vi.hoisted(() => ({
   getSessionMock: vi.fn(),
@@ -21,7 +20,6 @@ const {
   unsubscribeMock: vi.fn(),
   routerReplaceMock: vi.fn(),
   routerRefreshMock: vi.fn(),
-  usePathnameMock: vi.fn(() => "/"),
   useRouterMock: vi.fn(() => ({
     replace: routerReplaceMock,
     refresh: routerRefreshMock,
@@ -38,7 +36,6 @@ vi.mock("next/link", () => ({
 }));
 
 vi.mock("next/navigation", () => ({
-  usePathname: usePathnameMock,
   useRouter: useRouterMock,
 }));
 
@@ -59,7 +56,6 @@ let authStateChangeListener:
 describe("Header auth actions", () => {
   beforeEach(() => {
     authStateChangeListener = undefined;
-    usePathnameMock.mockReturnValue("/");
     routerReplaceMock.mockReset();
     routerRefreshMock.mockReset();
     signOutMock.mockReset();
@@ -82,16 +78,34 @@ describe("Header auth actions", () => {
     );
   });
 
-  it("shows only Sign In on the public homepage while logged out", async () => {
+  it("shows Sign In inside the account menu while logged out", async () => {
+    const user = userEvent.setup();
     render(<Header />);
 
+    const accountButton = await screen.findByLabelText("Account");
+    const headerActions = screen.getByRole("navigation", {
+      name: "Header actions",
+    });
+    expect(
+      [...headerActions.querySelectorAll("a, button, summary")].map((action) =>
+        action.getAttribute("aria-label"),
+      ).filter(Boolean),
+    ).toEqual(["Messages", "Notifications", "Account"]);
+    expect(
+      screen.getByRole("link", { name: "Messages" }),
+    ).toHaveAttribute("href", "/create#buyer-messages-heading");
+    expect(
+      screen.getByRole("button", { name: "Notifications" }),
+    ).toBeDisabled();
+    expect(
+      screen.queryByRole("link", { name: "Create Listing" }),
+    ).not.toBeInTheDocument();
+
+    await user.click(accountButton);
     expect(await screen.findByRole("link", { name: "Sign In" })).toHaveAttribute(
       "href",
       "/auth",
     );
-    expect(
-      screen.queryByRole("link", { name: "Create Listing" }),
-    ).not.toBeInTheDocument();
 
     act(() => {
       authStateChangeListener?.("SIGNED_IN", {
@@ -99,27 +113,28 @@ describe("Header auth actions", () => {
       } as Session);
     });
 
-    expect(
-      await screen.findByRole("link", { name: "Create Listing" }),
-    ).toHaveAttribute("href", "/create");
+    expect(await screen.findByRole("link", { name: "Create Listing" })).toHaveAttribute(
+      "href",
+      "/create",
+    );
+    expect(screen.getByRole("button", { name: /Profile/ })).toBeDisabled();
     expect(screen.queryByRole("link", { name: "Sign In" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Logout" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Logout" })).toBeInTheDocument();
   });
 
-  it("hides auth actions on the sign-in and registration route", () => {
-    usePathnameMock.mockReturnValue("/auth");
-
+  it("keeps the account menu available on the sign-in route", async () => {
+    const user = userEvent.setup();
     render(<Header />);
 
-    expect(screen.queryByRole("link", { name: "Sign In" })).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("link", { name: "Create Listing" }),
-    ).not.toBeInTheDocument();
+    await user.click(await screen.findByLabelText("Account"));
+    expect(await screen.findByRole("link", { name: "Sign In" })).toHaveAttribute(
+      "href",
+      "/auth",
+    );
   });
 
-  it("shows Logout on authenticated non-home pages and signs out to the login page", async () => {
+  it("shows Create Listing, Profile, and Logout in the account menu", async () => {
     const user = userEvent.setup();
-    usePathnameMock.mockReturnValue("/category/electronics");
     getSessionMock.mockResolvedValue({
       data: { session: { user: { id: "buyer-id" } } },
       error: null,
@@ -131,11 +146,12 @@ describe("Header auth actions", () => {
 
     render(<Header />);
 
-    const logoutButton = await screen.findByRole("button", { name: "Logout" });
-    expect(logoutButton).toHaveClass("bg-destructive", "text-white");
+    await user.click(await screen.findByLabelText("Account"));
     expect(
-      screen.queryByRole("link", { name: "Create Listing" }),
-    ).not.toBeInTheDocument();
+      await screen.findByRole("link", { name: "Create Listing" }),
+    ).toHaveAttribute("href", "/create");
+    expect(screen.getByRole("button", { name: /Profile/ })).toBeDisabled();
+    const logoutButton = screen.getByRole("button", { name: "Logout" });
 
     await user.click(logoutButton);
 

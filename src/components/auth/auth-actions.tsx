@@ -2,27 +2,22 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { LogOut, Plus, UserRound } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { getApiErrorMessage } from "@/lib/api/client";
 import { getSupabaseClient } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
 export function AuthActions() {
-  const pathname = usePathname();
   const router = useRouter();
-  const isHomeRoute = pathname === "/";
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
 
   useEffect(() => {
-    if (pathname === "/auth") {
-      return;
-    }
-
     let isMounted = true;
     let receivedAuthEvent = false;
     let unsubscribe: (() => void) | undefined;
@@ -65,7 +60,7 @@ export function AuthActions() {
       isMounted = false;
       unsubscribe?.();
     };
-  }, [pathname]);
+  }, []);
 
   async function signOut() {
     setIsSigningOut(true);
@@ -86,12 +81,8 @@ export function AuthActions() {
     }
   }
 
-  if (pathname === "/auth") {
-    return null;
-  }
-
   return (
-    <div className="flex min-w-0 items-center gap-2">
+    <div className="relative flex min-w-0 items-center gap-2">
       {error ? (
         <span
           role="alert"
@@ -101,40 +92,79 @@ export function AuthActions() {
           Account unavailable
         </span>
       ) : null}
-      {isLoading ? (
-        <span role="status" className="sr-only">
-          Checking account
-        </span>
-      ) : isAuthenticated ? (
-        isHomeRoute ? (
-          <Link
-            href="/create"
-            className={cn(buttonVariants(), "h-10 gap-2 px-3 sm:px-4")}
-          >
-            <Plus aria-hidden="true" data-icon="inline-start" />
-            Create Listing
-          </Link>
-        ) : (
-          <Button
-            type="button"
-            variant="destructive"
-            className="bg-destructive text-white hover:bg-destructive/90"
-            disabled={isSigningOut}
-            onClick={signOut}
-          >
-            {isSigningOut ? "Logging out…" : "Logout"}
-          </Button>
-        )
-      ) : isHomeRoute ? (
-        <Link
-          href="/auth"
-          className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+      <details
+        className="group relative"
+        onToggle={(event) => setIsAccountMenuOpen(event.currentTarget.open)}
+      >
+        <summary
+          role="button"
+          aria-label="Account"
+          aria-expanded={isAccountMenuOpen}
+          aria-controls="account-menu"
+          title="Account"
+          className={cn(
+            buttonVariants({ variant: "ghost", size: "icon" }),
+            "cursor-pointer list-none text-muted-foreground [&::-webkit-details-marker]:hidden",
+          )}
         >
-          Sign In
-        </Link>
-      ) : (
-        null
-      )}
+          <UserRound aria-hidden="true" className="size-5" />
+        </summary>
+        <div
+          id="account-menu"
+          role="group"
+          aria-label="Account options"
+          className="absolute right-0 top-full z-50 mt-2 min-w-52 rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
+        >
+          {isLoading ? (
+            <p role="status" className="px-3 py-2 text-sm text-muted-foreground">
+              Checking account…
+            </p>
+          ) : isAuthenticated ? (
+            <>
+              <Link href="/create" className={menuItemClass}>
+                <Plus aria-hidden="true" className="size-4" />
+                Create Listing
+              </Link>
+              <button
+                type="button"
+                disabled
+                title="Profile is not available yet"
+                className={cn(menuItemClass, "w-full justify-between")}
+              >
+                <span className="flex items-center gap-2">
+                  <UserRound aria-hidden="true" className="size-4" />
+                  Profile
+                </span>
+                <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                  Coming soon
+                </span>
+              </button>
+              <div aria-hidden="true" className="my-1 border-t border-border" />
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className={cn(
+                  menuItemClass,
+                  "text-destructive hover:bg-destructive/10 hover:text-destructive",
+                )}
+                disabled={isSigningOut}
+                onClick={signOut}
+              >
+                <LogOut aria-hidden="true" className="size-4" />
+                {isSigningOut ? "Logging out…" : "Logout"}
+              </Button>
+            </>
+          ) : (
+            <Link href="/auth" className={menuItemClass}>
+              Sign In
+            </Link>
+          )}
+        </div>
+      </details>
     </div>
   );
 }
+
+const menuItemClass =
+  "flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-sm outline-none transition-colors hover:bg-muted focus-visible:bg-muted disabled:cursor-not-allowed disabled:opacity-50";

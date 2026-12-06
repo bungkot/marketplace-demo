@@ -1,4 +1,5 @@
 import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { AnchorHTMLAttributes } from "react";
 import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,11 +8,13 @@ import { Header } from "./header";
 const {
   getSessionMock,
   onAuthStateChangeMock,
+  signOutMock,
   unsubscribeMock,
   usePathnameMock,
 } = vi.hoisted(() => ({
     getSessionMock: vi.fn(),
     onAuthStateChangeMock: vi.fn(),
+    signOutMock: vi.fn(),
     unsubscribeMock: vi.fn(),
     usePathnameMock: vi.fn(() => "/"),
   }));
@@ -34,6 +37,7 @@ vi.mock("@/lib/supabase", () => ({
     auth: {
       getSession: getSessionMock,
       onAuthStateChange: onAuthStateChangeMock,
+      signOut: signOutMock,
     },
   }),
 }));
@@ -46,6 +50,7 @@ describe("Header auth actions", () => {
   beforeEach(() => {
     authStateChangeListener = undefined;
     usePathnameMock.mockReturnValue("/");
+    signOutMock.mockReset();
     getSessionMock.mockResolvedValue({
       data: { session: null },
       error: null,
@@ -98,5 +103,34 @@ describe("Header auth actions", () => {
     expect(
       screen.queryByRole("link", { name: "Create Listing" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("shows a red Logout button on listing creation pages and signs out", async () => {
+    const user = userEvent.setup();
+    usePathnameMock.mockReturnValue("/create/item");
+    getSessionMock.mockResolvedValue({
+      data: { session: { user: { id: "buyer-id" } } },
+      error: null,
+    });
+    signOutMock.mockImplementation(async () => {
+      authStateChangeListener?.("SIGNED_OUT", null);
+      return { error: null };
+    });
+
+    render(<Header />);
+
+    const logoutButton = await screen.findByRole("button", { name: "Logout" });
+    expect(logoutButton).toHaveClass("bg-destructive", "text-white");
+    expect(
+      screen.queryByRole("link", { name: "Create Listing" }),
+    ).not.toBeInTheDocument();
+
+    await user.click(logoutButton);
+
+    expect(signOutMock).toHaveBeenCalledOnce();
+    expect(await screen.findByRole("link", { name: "Sign In" })).toHaveAttribute(
+      "href",
+      "/auth",
+    );
   });
 });

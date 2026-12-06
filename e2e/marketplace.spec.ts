@@ -501,9 +501,11 @@ test("shows an empty state for categories without listings", async ({
   await expect(
     page.getByRole("heading", { level: 1, name: "Home improvement" }),
   ).toBeVisible();
-  await expect(page.getByRole("status")).toHaveText(
-    "No listings in this category yet.",
-  );
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "No listings in this category yet." }),
+  ).toHaveText("No listings in this category yet.");
 });
 
 test("uses one to five grid columns without horizontal overflow", async ({

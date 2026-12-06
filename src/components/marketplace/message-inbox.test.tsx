@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MessageInbox } from "./message-inbox";
+import { MessageLink } from "./message-link";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -22,10 +23,11 @@ describe("MessageInbox", () => {
               senderId: "buyer-1",
               senderName: "Camera buyer",
               body: "Is this still available?",
+              readAt: null,
               createdAt: "2026-12-05T10:00:00.000Z",
             },
           ],
-          pagination: { limit: 50, offset: 0, total: 2 },
+          pagination: { limit: 50, offset: 0, total: 2, unreadTotal: 2 },
         }),
       )
       .mockResolvedValueOnce(
@@ -38,10 +40,11 @@ describe("MessageInbox", () => {
               senderId: "buyer-2",
               senderName: "Another buyer",
               body: "Can I pick this up today?",
+              readAt: null,
               createdAt: "2026-12-04T10:00:00.000Z",
             },
           ],
-          pagination: { limit: 50, offset: 1, total: 2 },
+          pagination: { limit: 50, offset: 1, total: 2, unreadTotal: 2 },
         }),
       );
     vi.stubGlobal("fetch", fetchMock);
@@ -112,10 +115,11 @@ describe("MessageInbox", () => {
               senderId: "buyer-1",
               senderName: "Camera buyer",
               body,
+              readAt: null,
               createdAt: "2026-12-05T10:00:00.000Z",
             },
           ],
-          pagination: { limit: 50, offset: 0, total: 1 },
+          pagination: { limit: 50, offset: 0, total: 1, unreadTotal: 1 },
         }),
       ),
     );
@@ -134,5 +138,67 @@ describe("MessageInbox", () => {
     expect(
       within(disclosure).getByText(/Could you share more details\?/),
     ).toBeVisible();
+  });
+
+  it("allows a message to be selected and read in the dedicated inbox", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn()
+        .mockResolvedValueOnce(Response.json({
+          data: [
+            {
+              id: "message-1",
+              listingId: "550e8400-e29b-41d4-a716-446655440000",
+              listingTitle: "Vintage camera",
+              senderId: "buyer-1",
+              senderName: "Camera buyer",
+              body: "Could you share more details?",
+              readAt: null,
+              createdAt: "2026-12-05T10:00:00.000Z",
+            },
+          ],
+          pagination: { limit: 50, offset: 0, total: 1, unreadTotal: 1 },
+        }))
+        .mockResolvedValueOnce(
+          Response.json({
+            data: {
+              id: "message-1",
+              readAt: "2026-12-06T12:30:00.000Z",
+            },
+          }),
+        ),
+    );
+
+    render(<MessageInbox selectable />);
+
+    await user.click(
+      await screen.findByRole("button", { name: "Open message from Camera buyer" }),
+    );
+
+    expect(
+      screen.getByRole("region", { name: "Message from Camera buyer" }),
+    ).toHaveTextContent("Could you share more details?");
+    expect(screen.queryByLabelText("1 unread message")).not.toBeInTheDocument();
+    expect(fetch).toHaveBeenLastCalledWith("/api/messages/message-1", {
+      method: "PATCH",
+    });
+  });
+
+  it("shows the inbox count on the header message link", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        Response.json({
+          data: [],
+          pagination: { limit: 1, offset: 0, total: 1, unreadTotal: 1 },
+        }),
+      ),
+    );
+    render(<MessageLink />);
+
+    expect(
+      await screen.findByRole("link", { name: "Messages, 1 message" }),
+    ).toHaveAttribute("href", "/messages");
   });
 });

@@ -2,7 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { AnchorHTMLAttributes } from "react";
 import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Header } from "./header";
 
 const {
@@ -54,7 +54,20 @@ let authStateChangeListener:
   | undefined;
 
 describe("Header auth actions", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   beforeEach(() => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        Response.json({
+          data: [],
+          pagination: { limit: 1, offset: 0, total: 0, unreadTotal: 0 },
+        }),
+      ),
+    );
     authStateChangeListener = undefined;
     routerReplaceMock.mockReset();
     routerRefreshMock.mockReset();
@@ -93,7 +106,7 @@ describe("Header auth actions", () => {
     ).toEqual(["Messages", "Notifications", "Account"]);
     expect(
       screen.getByRole("link", { name: "Messages" }),
-    ).toHaveAttribute("href", "/create#buyer-messages-heading");
+    ).toHaveAttribute("href", "/messages");
     expect(
       screen.getByRole("button", { name: "Notifications" }),
     ).toBeDisabled();

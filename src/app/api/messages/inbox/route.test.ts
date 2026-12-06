@@ -12,6 +12,7 @@ const {
   const messageQuery = {
     select: vi.fn(),
     eq: vi.fn(),
+    is: vi.fn(),
     order: vi.fn(),
     range: vi.fn(),
   };
@@ -20,6 +21,7 @@ const {
 
   messageQuery.select.mockReturnValue(messageQuery);
   messageQuery.eq.mockReturnValue(messageQuery);
+  messageQuery.is.mockReturnValue(messageQuery);
   messageQuery.order.mockReturnValue(messageQuery);
   listingQuery.select.mockReturnValue(listingQuery);
   senderQuery.select.mockReturnValue(senderQuery);
@@ -54,9 +56,15 @@ describe("GET /api/messages/inbox", () => {
           listing_id: "listing-id",
           sender_id: "buyer-id",
           body: "Is this available?",
+          read_at: null,
           created_at: "2026-12-05T10:00:00.000Z",
         },
       ],
+      error: null,
+      count: 1,
+    });
+    messageQuery.is.mockResolvedValue({
+      data: null,
       error: null,
       count: 1,
     });
@@ -96,9 +104,10 @@ describe("GET /api/messages/inbox", () => {
           listingTitle: "Vintage camera",
           senderName: "Camera buyer",
           body: "Is this available?",
+          readAt: null,
         },
       ],
-      pagination: { limit: 50, offset: 0, total: 1 },
+      pagination: { limit: 50, offset: 0, total: 1, unreadTotal: 1 },
     });
   });
 

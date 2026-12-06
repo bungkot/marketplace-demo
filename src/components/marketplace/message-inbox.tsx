@@ -18,26 +18,41 @@ type InboxMessage = {
   senderId: string | null;
   senderName: string;
   body: string | null;
+  readAt: string | null;
   createdAt: string;
 };
 
 type InboxResponse = {
   data: InboxMessage[];
-  pagination: { limit: number; offset: number; total: number };
+  pagination: {
+    limit: number;
+    offset: number;
+    total: number;
+    unreadTotal: number;
+  };
 };
 
 const MESSAGE_DATE_FORMATTER = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
 });
 
-export function MessageInbox() {
+export function MessageInbox({ selectable = false }: { selectable?: boolean }) {
   const [messages, setMessages] = useState<InboxMessage[]>([]);
+  const [selectedMessageId, setSelectedMessageId] = useState<string | null>(
+    null,
+  );
   const [total, setTotal] = useState(0);
+  const [unreadTotal, setUnreadTotal] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [isMarkingRead, setIsMarkingRead] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [readError, setReadError] = useState<string | null>(null);
   const [requiresAuthentication, setRequiresAuthentication] = useState(false);
   const [requestNumber, setRequestNumber] = useState(0);
+  const selectedMessage = selectable
+    ? messages.find((message) => message.id === selectedMessageId)
+    : undefined;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -55,6 +70,7 @@ export function MessageInbox() {
         if (!controller.signal.aborted) {
           setMessages(result.data);
           setTotal(result.pagination.total);
+          setUnreadTotal(result.pagination.unreadTotal);
         }
       } catch (requestError) {
         if (!controller.signal.aborted) {
@@ -85,6 +101,7 @@ export function MessageInbox() {
       );
       setMessages((current) => [...current, ...result.data]);
       setTotal(result.pagination.total);
+      setUnreadTotal(result.pagination.unreadTotal);
     } catch (requestError) {
       setRequiresAuthentication(
         requestError instanceof ApiRequestError && requestError.status === 401,
@@ -92,6 +109,36 @@ export function MessageInbox() {
       setError(getApiErrorMessage(requestError));
     } finally {
       setIsLoadingMore(false);
+    }
+  }
+
+  async function selectMessage(message: InboxMessage) {
+    setSelectedMessageId(message.id);
+    setReadError(null);
+    if (message.readAt || isMarkingRead) {
+      return;
+    }
+
+    setIsMarkingRead(true);
+    try {
+      const result = await requestApi<{
+        data: { id: string; readAt: string };
+      }>(`/api/messages/${encodeURIComponent(message.id)}`, {
+        method: "PATCH",
+      });
+      setMessages((current) =>
+        current.map((currentMessage) =>
+          currentMessage.id === result.data.id
+            ? { ...currentMessage, readAt: result.data.readAt }
+            : currentMessage,
+        ),
+      );
+      setUnreadTotal((current) => Math.max(0, current - 1));
+      window.dispatchEvent(new Event("marketplace:messages-read"));
+    } catch (requestError) {
+      setReadError(getApiErrorMessage(requestError));
+    } finally {
+      setIsMarkingRead(false);
     }
   }
 
@@ -111,12 +158,14 @@ export function MessageInbox() {
                 >
                   Messages
                 </h2>
-                {total > 0 ? (
+                {unreadTotal > 0 ? (
                   <span
-                    aria-label={`${total} messages`}
+                    aria-label={`${unreadTotal} unread ${
+                      unreadTotal === 1 ? "message" : "messages"
+                    }`}
                     className="rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-secondary-foreground"
                   >
-                    {total}
+                    {unreadTotal}
                   </span>
                 ) : null}
               </div>
@@ -144,7 +193,11 @@ export function MessageInbox() {
                   <>
                     {" "}
                     <Link
-                      href="/auth?next=%2Fcreate"
+                      href={
+                        selectable
+                          ? "/auth?next=%2Fmessages"
+                          : "/auth?next=%2Fcreate"
+                      }
                       className="font-medium underline underline-offset-4"
                     >
                       Sign in
@@ -175,19 +228,54 @@ export function MessageInbox() {
               <div className="divide-y divide-border/70">
                 {messages.map((message) => (
                   <article key={message.id} className="min-w-0 py-3 first:pt-0">
-                    <div className="flex min-w-0 items-center justify-between gap-2">
-                      <h3 className="truncate text-sm font-semibold">
-                        {message.senderName}
-                      </h3>
-                      <time
-                        dateTime={message.createdAt}
-                        className="shrink-0 text-[11px] text-muted-foreground"
+                    {selectable ? (
+                      <button
+                        type="button"
+                        aria-label={`Open message from ${message.senderName}`}
+                        aria-pressed={selectedMessageId === message.id}
+                        disabled={isMarkingRead}
+                        onClick={() => void selectMessage(message)}
+                        className={`block w-full rounded-lg px-2 py-1 text-left transition-colors hover:bg-muted/70 focus-visible:outline-2 focus-visible:outline-ring ${
+                          selectedMessageId === message.id ? "bg-muted" : ""
+                        }`}
                       >
-                        {MESSAGE_DATE_FORMATTER.format(
-                          new Date(message.createdAt),
-                        )}
-                      </time>
-                    </div>
+                        <div className="flex min-w-0 items-center justify-between gap-2">
+                          <span className="truncate text-sm font-semibold">
+                            {message.senderName}
+                          </span>
+                          <time
+                            dateTime={message.createdAt}
+                            className="shrink-0 text-[11px] text-muted-foreground"
+                          >
+                            {MESSAGE_DATE_FORMATTER.format(
+                              new Date(message.createdAt),
+                            )}
+                          </time>
+                        </div>
+                        <span className="mt-1 block line-clamp-2 break-words text-xs leading-5 text-muted-foreground">
+                          {message.body || "This message has no content."}
+                        </span>
+                      </button>
+                    ) : (
+                      <>
+                        <div className="flex min-w-0 items-center justify-between gap-2">
+                          <h3 className="truncate text-sm font-semibold">
+                            {message.senderName}
+                          </h3>
+                          <time
+                            dateTime={message.createdAt}
+                            className="shrink-0 text-[11px] text-muted-foreground"
+                          >
+                            {MESSAGE_DATE_FORMATTER.format(
+                              new Date(message.createdAt),
+                            )}
+                          </time>
+                        </div>
+                        <p className="mt-1 line-clamp-3 break-words text-xs leading-5 text-muted-foreground">
+                          {message.body || "This message has no content."}
+                        </p>
+                      </>
+                    )}
                     {message.listingId ? (
                       <Link
                         href={`/item/${message.listingId}`}
@@ -201,10 +289,7 @@ export function MessageInbox() {
                         {message.listingTitle}
                       </p>
                     )}
-                    <p className="mt-1 line-clamp-3 break-words text-xs leading-5 text-muted-foreground">
-                      {message.body || "This message has no content."}
-                    </p>
-                    {message.body && message.body.length > 180 ? (
+                    {!selectable && message.body && message.body.length > 180 ? (
                       <details className="mt-1">
                         <summary className="w-fit cursor-pointer text-xs font-medium text-primary underline-offset-4 hover:underline">
                           Read full message
@@ -217,6 +302,33 @@ export function MessageInbox() {
                   </article>
                 ))}
               </div>
+
+              {selectedMessage ? (
+                <section
+                  aria-label={`Message from ${selectedMessage.senderName}`}
+                  className="mt-4 rounded-xl border border-border/70 bg-muted/40 p-4"
+                >
+                  <h3 className="text-sm font-semibold">
+                    {selectedMessage.senderName}
+                  </h3>
+                  <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6">
+                    {selectedMessage.body || "This message has no content."}
+                  </p>
+                  <time
+                    dateTime={selectedMessage.createdAt}
+                    className="mt-3 block text-xs text-muted-foreground"
+                  >
+                    {MESSAGE_DATE_FORMATTER.format(
+                      new Date(selectedMessage.createdAt),
+                    )}
+                  </time>
+                  {readError ? (
+                    <p role="alert" className="mt-2 text-sm text-destructive">
+                      Couldn&apos;t mark this message as read: {readError}
+                    </p>
+                  ) : null}
+                </section>
+              ) : null}
 
               {error ? (
                 <p role="alert" className="mt-3 text-xs text-destructive">

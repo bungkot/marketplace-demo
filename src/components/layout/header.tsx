@@ -1,10 +1,10 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Bell, Mail, Search, Store } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Bell, Search, Store } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AuthActions } from "@/components/auth/auth-actions";
-import { cn } from "@/lib/utils";
+import { MessageLink } from "@/components/marketplace/message-link";
 
 export function Header() {
   return (
@@ -46,17 +46,7 @@ export function Header() {
             aria-label="Header actions"
             className="flex items-center gap-1 sm:gap-2"
           >
-            <Link
-              href="/create#buyer-messages-heading"
-              aria-label="Messages"
-              title="Messages"
-              className={cn(
-                buttonVariants({ variant: "ghost", size: "icon" }),
-                "text-muted-foreground",
-              )}
-            >
-              <Mail aria-hidden="true" className="size-5" />
-            </Link>
+            <MessageLink />
             <Button
               type="button"
               variant="ghost"

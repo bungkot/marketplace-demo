@@ -15,20 +15,30 @@ const getInbox = apiHandler<[Pagination]>(
     const supabase = await createServerSupabaseClient(responseHeaders);
     const recipientId = await requireUserId(supabase);
 
-    const { data, error, count } = await supabase
+    const [inboxResult, unreadResult] = await Promise.all([
+      supabase
       .from("messages")
-      .select("id, listing_id, sender_id, body, created_at", {
+      .select("id, listing_id, sender_id, body, read_at, created_at", {
         count: "exact",
       })
       .eq("recipient_id", recipientId)
       .order("created_at", { ascending: false })
-      .range(pagination.offset, pagination.offset + pagination.limit - 1);
+      .range(pagination.offset, pagination.offset + pagination.limit - 1),
+      supabase
+        .from("messages")
+        .select("id", { count: "exact", head: true })
+        .eq("recipient_id", recipientId)
+        .is("read_at", null),
+    ]);
 
-    if (error) {
-      throwSupabaseError(error, "inbox message lookup");
+    if (inboxResult.error) {
+      throwSupabaseError(inboxResult.error, "inbox message lookup");
+    }
+    if (unreadResult.error) {
+      throwSupabaseError(unreadResult.error, "unread message count");
     }
 
-    const messages = data ?? [];
+    const messages = inboxResult.data ?? [];
     const listingIds = [
       ...new Set(
         messages.flatMap(({ listing_id }) => (listing_id ? [listing_id] : [])),
@@ -82,9 +92,14 @@ const getInbox = apiHandler<[Pagination]>(
             ? (senderNames.get(message.sender_id) ?? "Buyer")
             : "Buyer",
           body: message.body,
+          readAt: message.read_at,
           createdAt: message.created_at,
         })),
-        pagination: { ...pagination, total: count ?? 0 },
+        pagination: {
+          ...pagination,
+          total: inboxResult.count ?? 0,
+          unreadTotal: unreadResult.count ?? 0,
+        },
       },
       200,
       responseHeaders,

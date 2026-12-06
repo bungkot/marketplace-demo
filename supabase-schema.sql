@@ -92,13 +92,15 @@ CREATE TABLE IF NOT EXISTS public.messages (
   sender_id uuid,
   recipient_id uuid,
   body text NOT NULL,
+  read_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
 ALTER TABLE public.messages
   ADD COLUMN IF NOT EXISTS sender_id uuid,
   ADD COLUMN IF NOT EXISTS recipient_id uuid,
-  ADD COLUMN IF NOT EXISTS body text;
+  ADD COLUMN IF NOT EXISTS body text,
+  ADD COLUMN IF NOT EXISTS read_at timestamptz;
 
 ALTER TABLE public.listings
   ALTER COLUMN price TYPE numeric(12, 2),
@@ -514,6 +516,14 @@ WITH CHECK (
   )
 );
 
+CREATE POLICY "Recipients mark their messages as read"
+ON public.messages FOR UPDATE TO authenticated
+USING (recipient_id = (SELECT auth.uid()))
+WITH CHECK (
+  recipient_id = (SELECT auth.uid())
+  AND read_at IS NOT NULL
+);
+
 REVOKE ALL ON TABLE
   public.categories,
   public.profiles,
@@ -543,10 +553,11 @@ GRANT INSERT (listing_id, object_path, sort_order)
   ON public.listing_images TO authenticated;
 GRANT DELETE ON public.listing_images TO authenticated;
 
-GRANT SELECT (id, listing_id, sender_id, recipient_id, body, created_at)
+GRANT SELECT (id, listing_id, sender_id, recipient_id, body, read_at, created_at)
   ON public.messages TO authenticated;
 GRANT INSERT (listing_id, sender_id, recipient_id, body)
   ON public.messages TO authenticated;
+GRANT UPDATE (read_at) ON public.messages TO authenticated;
 
 INSERT INTO storage.buckets (
   id, name, public, file_size_limit, allowed_mime_types

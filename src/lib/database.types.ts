@@ -97,6 +97,7 @@ export type Database = {
           sender_id: string | null;
           recipient_id: string | null;
           body: string | null;
+          read_at: string | null;
           created_at: string;
         },
         {
@@ -105,9 +106,10 @@ export type Database = {
           sender_id: string;
           recipient_id: string;
           body: string;
+          read_at?: string | null;
           created_at?: string;
         },
-        Empty
+        { read_at?: string | null }
       >;
     };
     Views: Empty;

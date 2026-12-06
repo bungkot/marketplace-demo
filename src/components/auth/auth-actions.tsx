@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { getApiErrorMessage } from "@/lib/api/client";
@@ -11,8 +11,8 @@ import { cn } from "@/lib/utils";
 
 export function AuthActions() {
   const pathname = usePathname();
-  const isCreateRoute =
-    pathname === "/create" || pathname.startsWith("/create/");
+  const router = useRouter();
+  const isHomeRoute = pathname === "/";
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -75,6 +75,9 @@ export function AuthActions() {
       const { error: signOutError } = await getSupabaseClient().auth.signOut();
       if (signOutError) {
         setError(signOutError.message);
+      } else {
+        router.replace("/auth");
+        router.refresh();
       }
     } catch (signOutError) {
       setError(getApiErrorMessage(signOutError));
@@ -103,7 +106,15 @@ export function AuthActions() {
           Checking account
         </span>
       ) : isAuthenticated ? (
-        isCreateRoute ? (
+        isHomeRoute ? (
+          <Link
+            href="/create"
+            className={cn(buttonVariants(), "h-10 gap-2 px-3 sm:px-4")}
+          >
+            <Plus aria-hidden="true" data-icon="inline-start" />
+            Create Listing
+          </Link>
+        ) : (
           <Button
             type="button"
             variant="destructive"
@@ -113,22 +124,16 @@ export function AuthActions() {
           >
             {isSigningOut ? "Logging out…" : "Logout"}
           </Button>
-        ) : (
-          <Link
-            href="/create"
-            className={cn(buttonVariants(), "h-10 gap-2 px-3 sm:px-4")}
-          >
-            <Plus aria-hidden="true" data-icon="inline-start" />
-            Create Listing
-          </Link>
         )
-      ) : (
+      ) : isHomeRoute ? (
         <Link
           href="/auth"
           className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
         >
           Sign In
         </Link>
+      ) : (
+        null
       )}
     </div>
   );

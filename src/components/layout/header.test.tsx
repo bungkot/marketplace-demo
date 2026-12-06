@@ -10,14 +10,23 @@ const {
   onAuthStateChangeMock,
   signOutMock,
   unsubscribeMock,
+  routerReplaceMock,
+  routerRefreshMock,
   usePathnameMock,
+  useRouterMock,
 } = vi.hoisted(() => ({
-    getSessionMock: vi.fn(),
-    onAuthStateChangeMock: vi.fn(),
-    signOutMock: vi.fn(),
-    unsubscribeMock: vi.fn(),
-    usePathnameMock: vi.fn(() => "/"),
-  }));
+  getSessionMock: vi.fn(),
+  onAuthStateChangeMock: vi.fn(),
+  signOutMock: vi.fn(),
+  unsubscribeMock: vi.fn(),
+  routerReplaceMock: vi.fn(),
+  routerRefreshMock: vi.fn(),
+  usePathnameMock: vi.fn(() => "/"),
+  useRouterMock: vi.fn(() => ({
+    replace: routerReplaceMock,
+    refresh: routerRefreshMock,
+  })),
+}));
 
 vi.mock("next/link", () => ({
   default: ({
@@ -30,6 +39,7 @@ vi.mock("next/link", () => ({
 
 vi.mock("next/navigation", () => ({
   usePathname: usePathnameMock,
+  useRouter: useRouterMock,
 }));
 
 vi.mock("@/lib/supabase", () => ({
@@ -50,6 +60,8 @@ describe("Header auth actions", () => {
   beforeEach(() => {
     authStateChangeListener = undefined;
     usePathnameMock.mockReturnValue("/");
+    routerReplaceMock.mockReset();
+    routerRefreshMock.mockReset();
     signOutMock.mockReset();
     getSessionMock.mockResolvedValue({
       data: { session: null },
@@ -70,7 +82,7 @@ describe("Header auth actions", () => {
     );
   });
 
-  it("shows only Sign In while logged out and Create Listing after auth changes", async () => {
+  it("shows only Sign In on the public homepage while logged out", async () => {
     render(<Header />);
 
     expect(await screen.findByRole("link", { name: "Sign In" })).toHaveAttribute(
@@ -91,7 +103,7 @@ describe("Header auth actions", () => {
       await screen.findByRole("link", { name: "Create Listing" }),
     ).toHaveAttribute("href", "/create");
     expect(screen.queryByRole("link", { name: "Sign In" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Sign out" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Logout" })).not.toBeInTheDocument();
   });
 
   it("hides auth actions on the sign-in and registration route", () => {
@@ -105,9 +117,9 @@ describe("Header auth actions", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("shows a red Logout button on listing creation pages and signs out", async () => {
+  it("shows Logout on authenticated non-home pages and signs out to the login page", async () => {
     const user = userEvent.setup();
-    usePathnameMock.mockReturnValue("/create/item");
+    usePathnameMock.mockReturnValue("/category/electronics");
     getSessionMock.mockResolvedValue({
       data: { session: { user: { id: "buyer-id" } } },
       error: null,
@@ -128,9 +140,7 @@ describe("Header auth actions", () => {
     await user.click(logoutButton);
 
     expect(signOutMock).toHaveBeenCalledOnce();
-    expect(await screen.findByRole("link", { name: "Sign In" })).toHaveAttribute(
-      "href",
-      "/auth",
-    );
+    expect(routerReplaceMock).toHaveBeenCalledWith("/auth");
+    expect(routerRefreshMock).toHaveBeenCalledOnce();
   });
 });

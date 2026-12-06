@@ -16,6 +16,14 @@ src/
 
 ```
 
+### Route access:
+
+- The homepage (`/`) is public. Logged-out visitors see only **Sign In**; signed-in visitors see **Create Listing**.
+- Other rendered pages require an authenticated Supabase session. Unauthenticated visitors are redirected to `/auth` with their requested path preserved for after sign-in.
+- `/auth` and `/auth/callback` remain available to complete authentication. Signed-in visitors opening `/auth` return to the homepage.
+- Authenticated visitors see **Logout** on non-home pages. Signing out returns them to `/auth`.
+- API routes must continue to enforce their own access rules; the page proxy is not a replacement for API authorization.
+
 ### Database Architecture:
 
 ```sql

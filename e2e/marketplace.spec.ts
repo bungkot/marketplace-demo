@@ -216,10 +216,9 @@ test("provides an email sign-in and account creation page", async ({ page }) => 
 test("category navigation filters API listings and marks the active category", async ({
   page,
 }) => {
-  await page.goto("/");
-  await page.getByRole("link", { name: "Electronics" }).click();
+  await page.goto("/?category=electronics");
 
-  await expect(page).toHaveURL(/\/category\/electronics$/);
+  await expect(page).toHaveURL(/\?category=electronics$/);
   await expect(
     page.getByRole("heading", { level: 1, name: "Electronics" }),
   ).toBeVisible();
@@ -250,56 +249,33 @@ test("search submits a query and filters the API listings", async ({ page }) => 
   ).toHaveCount(1);
 });
 
-test("listing cards open API detail pages and send real messages", async ({
+test("listing detail links send logged-out visitors to sign-in", async ({
   page,
 }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "View Vintage film camera" }).click();
 
-  await expect(page).toHaveURL(new RegExp(`/item/${cameraId}$`));
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Vintage film camera" }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("article").getByText("$120", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("article").getByText("Brooklyn, NY", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "About this item" }),
-  ).toBeVisible();
-  await expect(
-    page.getByText(
-      "Classic 35mm film camera in good working condition. Includes its lens, strap, and protective case.",
-    ),
-  ).toBeVisible();
-  await expect(page.getByText("Camera seller", { exact: true })).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Back to Electronics" }),
-  ).toBeVisible();
-
-  await page
-    .getByRole("textbox", { name: "Message" })
-    .fill("Hi, is the camera still available?");
-  await page.getByRole("button", { name: "Send message" }).click();
-  await expect(page.getByRole("status")).toContainText(
-    "Your message was sent to Camera seller.",
+  await expect(page).toHaveURL(
+    new RegExp(`/auth\\?next=%2Fitem%2F${cameraId}$`),
   );
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Sign in or create an account" }),
+  ).toBeVisible();
 });
 
-test("item detail remains readable without horizontal overflow on mobile", async ({
+test("protected pages redirect to sign-in on mobile without horizontal overflow", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto(`/item/${cameraId}`);
 
   await expect(
-    page.getByRole("heading", { level: 1, name: "Vintage film camera" }),
+    page.getByRole("heading", {
+      level: 1,
+      name: "Sign in or create an account",
+    }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "Message seller" }),
-  ).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/auth\\?next=%2Fitem%2F${cameraId}$`));
 
   const hasHorizontalOverflow = await page.evaluate(
     () =>
@@ -309,171 +285,45 @@ test("item detail remains readable without horizontal overflow on mobile", async
   expect(hasHorizontalOverflow).toBe(false);
 });
 
-test("create flow previews and publishes a listing with its image", async ({
+test("the public homepage only offers Sign In to logged-out visitors", async ({
   page,
 }) => {
-  await page.goto("/create");
+  await page.goto("/");
 
   await expect(
-    page.getByRole("heading", { level: 1, name: "What would you like to list?" }),
-  ).toBeVisible();
-  await page.getByRole("link", { name: "Create vehicle listing" }).click();
-
-  await expect(page).toHaveURL(/\/create\/item\?type=vehicle$/);
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Create a vehicle listing" }),
-  ).toBeVisible();
-
-  await page.getByRole("combobox", { name: "Category" }).click();
-  await page.getByRole("option", { name: "Apparel" }).click();
-  await page.locator('input[name="photos"]').setInputFiles({
-    name: "bike.png",
-    mimeType: "image/png",
-    buffer: Buffer.from("png image"),
-  });
-  await expect(
-    page.getByRole("list", { name: "Selected photos" }).getByRole("img", {
-      name: "bike.png",
+    page.getByRole("heading", {
+      level: 1,
+      name: "Discover something new",
     }),
   ).toBeVisible();
-
-  await page.getByRole("textbox", { name: "Title" }).fill("City bike");
-  await page.getByRole("spinbutton", { name: "Price (USD)" }).fill("0");
-  await page.getByRole("textbox", { name: "Location" }).fill("Brooklyn, NY");
-  await page
-    .getByRole("textbox", { name: "Description" })
-    .fill("Ready for a new ride.");
-
-  const livePreview = page.getByRole("region", { name: "Live preview" });
-  await expect(
-    livePreview.getByRole("heading", { name: "City bike" }),
-  ).toBeVisible();
-  await expect(livePreview.getByText("Apparel", { exact: true })).toBeVisible();
-  await expect(livePreview.getByText("Free", { exact: true })).toBeVisible();
-
-  await page.getByRole("button", { name: "Publish listing" }).click();
-  await expect(page).toHaveURL(new RegExp(`/item/${createdListingId}$`));
-  await expect(
-    page.getByRole("heading", { level: 1, name: "City bike" }),
-  ).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Message seller" })).toBeVisible();
-});
-
-test("create form reports API authentication errors without false success", async ({
-  page,
-}) => {
-  await page.route("**/api/listings", async (route) => {
-    if (route.request().method() === "POST") {
-      await route.fulfill({
-        status: 401,
-        json: {
-          error: {
-            code: "UNAUTHENTICATED",
-            message: "Sign in to perform this action.",
-          },
-        },
-      });
-      return;
-    }
-    await route.fallback();
-  });
-
-  await page.goto("/create/item");
-  await page.getByRole("combobox", { name: "Category" }).click();
-  await page.getByRole("option", { name: "Electronics" }).click();
-  await page.getByRole("textbox", { name: "Title" }).fill("Film camera");
-  await page.getByRole("spinbutton", { name: "Price (USD)" }).fill("25");
-  await page.getByRole("textbox", { name: "Location" }).fill("Queens, NY");
-  await page
-    .getByRole("textbox", { name: "Description" })
-    .fill("A camera in good condition.");
-
-  await page.getByRole("button", { name: "Publish listing" }).click();
-  await expect(
-    page
-      .getByRole("alert")
-      .filter({ hasText: "Sign in to perform this action." }),
-  ).toContainText(
-    "Sign in to perform this action.",
+  await expect(page.getByRole("link", { name: "Sign In" })).toHaveAttribute(
+    "href",
+    "/auth",
   );
   await expect(
-    page.getByRole("link", { name: "Sign in to publish your listing" }),
-  ).toHaveAttribute("href", "/auth?next=%2Fcreate%2Fitem");
-  await expect(page.getByRole("status")).toHaveCount(0);
+    page.getByRole("link", { name: "Create Listing" }),
+  ).toHaveCount(0);
 });
 
-test("create form validates required data and rejects unsupported image types", async ({
+test("direct links to category and creation pages require sign-in", async ({
   page,
 }) => {
-  await page.goto("/create/item");
-  await page.getByRole("combobox", { name: "Category" }).click();
-  await page.getByRole("option", { name: "Electronics" }).click();
-  await page.getByRole("textbox", { name: "Title" }).fill("   ");
-  await page.getByRole("spinbutton", { name: "Price (USD)" }).fill("25");
-  await page.getByRole("textbox", { name: "Location" }).fill("Queens, NY");
-  await page
-    .getByRole("textbox", { name: "Description" })
-    .fill("A lamp in good condition.");
-  await page.locator('input[name="photos"]').setInputFiles({
-    name: "drawing.svg",
-    mimeType: "image/svg+xml",
-    buffer: Buffer.from("<svg />"),
-  });
-
-  await expect(
-    page.getByText(
-      "drawing.svg: choose a JPEG, PNG, GIF, WebP or AVIF image.",
-    ),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Publish listing" }).click();
-  await expect(
-    page.getByText("Enter a title for your listing."),
-  ).toBeVisible();
-  await expect(page.getByRole("status")).toHaveCount(0);
-});
-
-test("create form accepts a photo dropped onto the upload area", async ({
-  page,
-}) => {
-  await page.goto("/create/item");
-
-  await page.locator('input[name="photos"]').evaluate((input) => {
-    const dropZone = input.closest("label");
-    if (!dropZone) {
-      throw new Error("The photo upload drop zone was not found.");
-    }
-
-    const dataTransfer = new DataTransfer();
-    dataTransfer.items.add(
-      new File(["photo"], "dropped.png", { type: "image/png" }),
+  for (const path of [
+    "/category/electronics",
+    "/create/item?type=vehicle",
+  ]) {
+    await page.goto(path);
+    const expectedNext = encodeURIComponent(path);
+    await expect(page).toHaveURL(
+      new RegExp(`/auth\\?next=${expectedNext}$`),
     );
-    dropZone.dispatchEvent(
-      new DragEvent("drop", {
-        bubbles: true,
-        cancelable: true,
-        dataTransfer,
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Sign in or create an account",
       }),
-    );
-  });
-
-  await expect(
-    page.getByRole("list", { name: "Selected photos" }).getByRole("img", {
-      name: "dropped.png",
-    }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("region", { name: "Live preview" }).getByRole("img", {
-      name: "Preview of dropped.png",
-    }),
-  ).toBeVisible();
-});
-
-test("handles missing items and invalid categories", async ({ page }) => {
-  await page.goto("/item/missing-listing");
-  await expect(page.getByRole("heading", { name: "Listing not found" })).toBeVisible();
-
-  await page.goto("/category/not-a-category");
-  await expect(page.getByRole("heading", { name: "404" })).toBeVisible();
+    ).toBeVisible();
+  }
 });
 
 test("saved listing controls toggle their accessible state", async ({

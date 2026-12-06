@@ -14,3 +14,12 @@ export function getSafeRedirectPath(path: string | undefined): string {
     return "/";
   }
 }
+
+export function getSignInRedirectUrl(requestUrl: URL): URL {
+  const redirectUrl = new URL("/auth", requestUrl);
+  redirectUrl.searchParams.set(
+    "next",
+    `${requestUrl.pathname}${requestUrl.search}`,
+  );
+  return redirectUrl;
+}

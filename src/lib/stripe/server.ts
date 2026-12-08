@@ -23,6 +23,19 @@ export function getStripeServerClient(): Stripe {
   return stripeClient;
 }
 
+export function getStripeWebhookSecret(): string {
+  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+  if (!webhookSecret) {
+    throw new ApiError(
+      503,
+      "STRIPE_WEBHOOK_NOT_CONFIGURED",
+      "Stripe webhook verification is not configured.",
+    );
+  }
+
+  return webhookSecret;
+}
+
 export function getStripeOnboardingUrls(): {
   returnUrl: string;
   refreshUrl: string;

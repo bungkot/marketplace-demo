@@ -125,7 +125,7 @@ Exit gate:
 
 ## Milestone 4: Webhook Fulfillment
 
-Status: pending
+Status: webhook implementation and local verification complete; Production deployment, remote Supabase validation, and sandbox event verification remain pending
 
 Work:
 
@@ -135,6 +135,14 @@ Work:
 - Ignore unknown shared-sandbox order or account events with HTTP 200.
 - Process duplicate events idempotently.
 - Mark paid orders and listing status atomically.
+
+Implementation and verification record (2026-12-08):
+
+- Added `POST /api/stripe/webhook`. It verifies `Stripe-Signature` against the unmodified request text and server-only `STRIPE_WEBHOOK_SECRET` before creating a service-role Supabase client. Missing or invalid signatures are rejected; the raw body is size-limited.
+- `checkout.session.completed` is fulfilled only when `payment_status` is `paid`, the session amount/currency/listing reference match the pending order, and the signed Connect account matches the seller's stored account. Fulfillment uses the existing `complete_marketplace_order` RPC, which atomically marks the pending order paid and the active listing sold.
+- `checkout.session.expired` conditionally expires only a matching pending order. `account.updated` updates capability flags only for a matching connected-account ID. Replays are safe through the atomic RPC and conditional status update; unknown sandbox events, orders, and accounts are acknowledged without affecting local records.
+- Added signature, paid/unpaid, replay, mismatch, expiration, account ownership/update, and unknown-event tests. All 112 unit tests pass with non-secret placeholder Supabase settings; `npm run lint` and `npm run build` pass. The build registers `/api/stripe/webhook` as a dynamic route.
+- The payment migrations have not been applied to remote Supabase, and the webhook has not been deployed or exercised with a Stripe sandbox delivery. Production fulfillment remains unverified.
 
 Exit gate:
 

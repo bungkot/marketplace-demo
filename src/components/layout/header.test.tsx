@@ -119,6 +119,9 @@ describe("Header auth actions", () => {
       "href",
       "/auth",
     );
+    expect(
+      screen.getByRole("link", { name: "Seller payouts" }),
+    ).toHaveAttribute("href", "/settings/stripe");
 
     act(() => {
       authStateChangeListener?.("SIGNED_IN", {

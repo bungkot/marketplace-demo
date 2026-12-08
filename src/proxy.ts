@@ -6,6 +6,7 @@ import { getSignInRedirectUrl } from "@/lib/auth/redirect";
 function isPublicRoute(pathname: string) {
   return (
     pathname === "/" ||
+    pathname === "/settings/stripe" ||
     pathname === "/auth/callback" ||
     pathname.startsWith("/auth/callback/")
   );

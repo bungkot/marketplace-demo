@@ -3,6 +3,7 @@ import {
   parseListingFilters,
   parseListingInput,
   parseMessageInput,
+  parseSellerEmailInput,
   parseUploadFormData,
   validateImageFile,
 } from "./validation";
@@ -81,6 +82,21 @@ describe("API validation", () => {
         body: "Hello",
       }),
     ).toThrow("listingId must be a UUID.");
+  });
+
+  it("normalizes seller emails and rejects malformed or over-posted input", () => {
+    expect(parseSellerEmailInput({ email: "  Seller@Example.com " })).toBe(
+      "seller@example.com",
+    );
+    expect(() => parseSellerEmailInput({ email: "seller-at-example" })).toThrow(
+      "Enter a valid seller email address.",
+    );
+    expect(() =>
+      parseSellerEmailInput({
+        email: "seller@example.com",
+        stripeAccountId: "attacker-controlled",
+      }),
+    ).toThrow("Unknown field: stripeAccountId.");
   });
 
   it("accepts exactly one image file in the upload form", () => {

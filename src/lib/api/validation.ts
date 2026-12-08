@@ -3,6 +3,7 @@ import type { ListingStatus } from "@/lib/database.types";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CATEGORY_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_PRICE = 9_999_999_999.99;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_IMAGE_REQUEST_LIMIT = MAX_IMAGE_BYTES + 64 * 1024;
@@ -257,6 +258,20 @@ export function parseListingInput(value: unknown): ListingCreateInput {
   }
 
   return { title, description, price, location, categoryId, status };
+}
+
+export function parseSellerEmailInput(value: unknown): string {
+  if (!isRecord(value)) {
+    throw new ApiError(400, "INVALID_BODY", "The request body must be an object.");
+  }
+  assertOnlyKeys(value, ["email"]);
+
+  const email = requiredString(value, "email", 254).toLowerCase();
+  if (!EMAIL_PATTERN.test(email)) {
+    throw new ApiError(400, "INVALID_EMAIL", "Enter a valid seller email address.");
+  }
+
+  return email;
 }
 
 export function parseMessageInput(value: unknown): MessageCreateInput {

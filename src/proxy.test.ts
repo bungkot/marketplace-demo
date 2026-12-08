@@ -30,15 +30,19 @@ describe("route authentication proxy", () => {
     vi.clearAllMocks();
   });
 
-  it("leaves the homepage and auth callback public without checking a session", async () => {
+  it("leaves the homepage, Stripe setup, and auth callback public without checking a session", async () => {
     const homeResponse = await proxy(
       new NextRequest("https://marketplace.example/"),
+    );
+    const stripeSetupResponse = await proxy(
+      new NextRequest("https://marketplace.example/settings/stripe"),
     );
     const callbackResponse = await proxy(
       new NextRequest("https://marketplace.example/auth/callback?code=example"),
     );
 
     expect(homeResponse.headers.get("x-middleware-next")).toBe("1");
+    expect(stripeSetupResponse.headers.get("x-middleware-next")).toBe("1");
     expect(callbackResponse.headers.get("x-middleware-next")).toBe("1");
     expect(createServerClientMock).not.toHaveBeenCalled();
   });

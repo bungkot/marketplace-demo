@@ -66,7 +66,7 @@ Exit gate:
 
 ## Milestone 2: Seller Onboarding
 
-Status: pending
+Status: onboarding implementation and local verification complete; remote Supabase migration and sandbox onboarding remain unverified
 
 Work:
 
@@ -77,6 +77,14 @@ Work:
 - Persist account ID and capability state in Supabase.
 - Create a hosted Account Link with Production return and refresh URLs.
 - Add seller-facing `Connect with Stripe`, continue, complete, and incomplete states.
+
+Implementation and verification record:
+
+- Added public `POST /api/stripe/connect` and `POST /api/stripe/connect/refresh` routes. Both normalize the listing email and verify a matching listing before accessing account state. The connect route creates an Express account with a stable idempotency key or retrieves the existing account, persists its readiness fields, and returns a hosted Account Link only when setup is incomplete.
+- Added fixed Stripe callback URLs derived from `NEXT_PUBLIC_APP_URL`; Production requires HTTPS. The routes return only setup status and the hosted onboarding URL, never the Stripe account ID or Stripe objects.
+- Added a public `/settings/stripe` seller page and account-menu link. The page preserves the normalized seller email in tab-scoped session storage across Stripe's redirect and refreshes account state from Stripe before displaying readiness.
+- Added focused validation, route, callback-URL, proxy, and UI tests. `npm run lint`, all 81 unit tests, and `npm run build` pass with non-secret placeholder configuration. The production build includes the onboarding page and both API routes.
+- The live Supabase migration has not been applied or verified, and a real Stripe sandbox onboarding session has not been run. End-to-end hosted onboarding therefore remains unverified.
 
 Exit gate:
 

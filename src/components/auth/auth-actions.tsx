@@ -115,6 +115,9 @@ export function AuthActions() {
           aria-label="Account options"
           className="absolute right-0 top-full z-50 mt-2 min-w-52 rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
         >
+          <Link href="/settings/stripe" className={menuItemClass}>
+            Seller payouts
+          </Link>
           {isLoading ? (
             <p role="status" className="px-3 py-2 text-sm text-muted-foreground">
               Checking account…

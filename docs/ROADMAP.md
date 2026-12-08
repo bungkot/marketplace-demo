@@ -1,389 +1,177 @@
-This document chronicles the complete development process of building our Facebook Marketplace clone from scratch to a fully functional application.
+# Marketplace Stripe Development Roadmap
 
-## 📋 **Phase 1: Project Foundation**
+## Goal
 
-### Step 1: Project Initialization
+Deliver a live marketplace payment flow using the existing Next.js, Supabase, and Vercel application.
 
-**Goal**: Set up the modern Next.js project with latest versions
+The only acceptance target is:
 
-```bash
-# Created Next.js 15 project with React 19
-npx create-next-app@latest marketplace-demo --typescript --tailwind --eslint --app --src-dir --import-alias "@/*"
+1. A seller enters the email used on a listing and completes Stripe sandbox hosted onboarding.
+2. Listings belonging to that normalized seller email show Buy Now when onboarding is ready.
+3. A no-login buyer pays with `4242 4242 4242 4242` and the seller receives the payment minus a marketplace fee.
+4. The success page is visible, one order is saved in Supabase, and the listing becomes `sold`.
 
-cd marketplace-demo
+This roadmap assumes direct charges on the supplied sandbox. Destination charges are an accepted fallback.
 
+## Milestone 0: Baseline and Guardrails
+
+Status: required before feature work
+
+Work:
+
+- Verify the Next.js, Supabase, Stripe, and test setup in the actual repository.
+- Confirm the active schema and migration state against `supabase-schema.sql`.
+- Read `STRIPE_PAYMENTS.md`, `STRIPE_AGENT_TASKS.md`, and `STRIPE_TEST_PLAN.md`.
+- Ensure no real Stripe or Supabase secret is in source or client bundles.
+
+Exit gate:
+
+- Current behavior is established from source and tests.
+- Payment work is separated from unrelated marketplace changes.
+- Environment variables are documented in `.env.example`.
+
+## Milestone 1: Payment Data Model
+
+Status: pending
+
+Work:
+
+- Add normalized seller email support to listings or retain the existing legacy `seller_email` migration path.
+- Add `seller_stripe_accounts` keyed by normalized seller email.
+- Add `orders` with Checkout Session and payment intent idempotency.
+- Add RLS, indexes, constraints, and explicit grants.
+- Add an atomic or conditional mechanism that changes an active listing to `sold`.
+
+Exit gate:
+
+- Public roles cannot read Stripe account IDs or private payment fields.
+- Duplicate Checkout Session or payment intent IDs cannot create duplicate orders.
+- A listing sold by webhook fulfillment cannot be sold twice.
+
+## Milestone 2: Seller Onboarding
+
+Status: pending
+
+Work:
+
+- Add `POST /api/stripe/connect`.
+- Accept and normalize the seller email.
+- Verify that the email owns at least one listing.
+- Create or reuse a Stripe Express connected account.
+- Persist account ID and capability state in Supabase.
+- Create a hosted Account Link with Production return and refresh URLs.
+- Add seller-facing `Connect with Stripe`, continue, complete, and incomplete states.
+
+Exit gate:
+
+- A seller using a listing email completes sandbox hosted onboarding.
+- The account ID and readiness fields exist in Supabase.
+- Unknown or malformed seller emails are rejected.
+- Redirects do not alone mark an account ready.
+
+## Milestone 3: Server-Authoritative Checkout
+
+Status: pending
+
+Work:
+
+- Add `POST /api/stripe/checkout`.
+- Allow an anonymous buyer.
+- Accept only a listing ID from the buyer.
+- Derive price, currency, seller email, and connected account from server-side records.
+- Recheck active listing and account readiness immediately before Checkout.
+- Create direct-charge Checkout with an application fee.
+- Create a pending order.
+- Add Buy Now and unavailable states to the listing UI.
+
+Exit gate:
+
+- Buyer login is not required.
+- Unonboarded, draft, and sold listings cannot create Checkout.
+- Client-provided price, fee, or destination cannot change Checkout.
+- The server creates a valid Stripe Checkout Session.
+
+## Milestone 4: Webhook Fulfillment
+
+Status: pending
+
+Work:
+
+- Deploy `POST /api/stripe/webhook`.
+- Verify `Stripe-Signature` against the raw request body.
+- Handle `checkout.session.completed`, `checkout.session.expired`, and `account.updated`.
+- Ignore unknown shared-sandbox order or account events with HTTP 200.
+- Process duplicate events idempotently.
+- Mark paid orders and listing status atomically.
+
+Exit gate:
+
+- Missing or invalid signatures are rejected.
+- One valid payment creates one paid order.
+- Replaying the event does not duplicate fulfillment.
+- The listing becomes `sold` only after a paid webhook event.
+- Unknown sandbox events do not affect local records.
+
+## Milestone 5: Success and Verification UI
+
+Status: pending
+
+Work:
+
+- Add a public success route.
+- Resolve paid, pending, expired, or failed state server-side.
+- Do not mark a listing sold in client code.
+- Display an accessible error state for Checkout failures.
+- Hide or disable Buy Now after the listing is sold.
+
+Exit gate:
+
+- The buyer sees confirmation without login.
+- Success query parameters are not trusted as payment authority.
+- Listing and order states match server and webhook evidence.
+
+## Milestone 6: Production and Live Verification
+
+Status: pending
+
+Work:
+
+- Deploy the Production webhook route to Vercel.
+- Configure `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`, and `NEXT_PUBLIC_APP_URL`.
+- Register a Connect webhook with `scripts/create-stripe-webhook.mjs`.
+- Redeploy with the final signing secret.
+- Run the sandbox end-to-end test plan.
+
+Exit gate:
+
+- Hosted seller onboarding succeeds.
+- Buy Now opens Checkout.
+- Card `4242 4242 4242 4242` succeeds.
+- The seller receives the charge minus the platform fee.
+- One order is saved and the listing shows sold.
+- A public Production URL is ready to share.
+
+## Milestone Dependencies
+
+```text
+Baseline
+  -> Payment Data Model
+  -> Seller Onboarding
+  -> Server-Authoritative Checkout
+  -> Webhook Fulfillment
+  -> Success and Verification UI
+  -> Production and Live Verification
 ```
 
-**Key Decisions**:
+The data model, Checkout, webhook, and UI work may be reviewed independently, but must not be claimed complete until their dependency gate and integration verification pass.
 
-- ✅ Next.js 15 with App Router (most modern approach)
-- ✅ React 19 (cutting-edge features)
-- ✅ TypeScript (type safety)
-- ✅ Tailwind CSS (utility-first styling)
-- ✅ src/ directory (better organization)
+## Definition of Done
 
-### Step 2: UI Component Library Setup
+A milestone is done only when:
 
-**Goal**: Add professional UI components with Shadcn UI
-
-```bash
-# Initialize Shadcn UI
-npx shadcn@latest init
-
-# Add essential components
-npx shadcn@latest add button card input textarea badge avatar select separator
-
-```
-
-**What This Gave Us**:
-
-- Pre-built, accessible components
-- Consistent design system
-- Customizable with Tailwind
-- Professional look out-of-the-box
-
-### Step 3: Icon Library
-
-**Goal**: Add beautiful icons for the interface
-
-```bash
-npm install lucide-react
-
-```
-
-**Why Lucide React**:
-
-- Lightweight and performant
-- Consistent design language
-- Tree-shakeable (only import used icons)
-- Great TypeScript support
-
----
-
-## 🎨 **Phase 2: Visual Foundation**
-
-### Step 4: Layout Architecture
-
-**Goal**: Create the core layout structure matching Facebook Marketplace
-
-**Files Created**:
-
-- `src/components/layout/header.tsx` - Facebook-style header
-- `src/components/layout/sidebar.tsx` - Category navigation
-- `src/app/layout.tsx` - Updated with header integration
-
-**Design Decisions**:
-
-- **Facebook Blue**: `#1877F2` as primary color
-- **Responsive Design**: Mobile-first approach
-- **Consistent Spacing**: 4px grid system
-- **Geist Font**: Modern, readable typography
-
-### Step 5: Homepage Creation
-
-**Goal**: Build the main marketplace view
-
-**Files Created**:
-
-- `src/app/page.tsx` - Main homepage layout
-- `src/components/marketplace/item-grid.tsx` - Responsive grid component
-
-**Features Implemented**:
-
-- Responsive grid (1-5 columns based on screen size)
-- Mock data for initial development
-- Card-based item display
-- Hover effects and interactions
-
-### Step 6: Navigation Structure
-
-**Goal**: Create all necessary pages and routing
-
-**Pages Created**:
-
-- `/create` - Listing type selection
-- `/create/item` - Item creation form
-- `/item/[id]` - Dynamic item detail pages
-- `/category/[slug]` - Dynamic category pages
-- `/category/electronics` - Static example page
-
-**Routing Strategy**:
-
-- Used Next.js 15 App Router
-- Dynamic routes with proper TypeScript typing
-- Consistent navigation patterns
-
----
-
-## 🛠️ **Phase 3: Interactive Components**
-
-### Step 7: Create Listing Form
-
-**Goal**: Build comprehensive listing creation interface
-
-**Key Features Implemented**:
-
-- Drag & drop photo upload interface
-- Real-time form preview
-- Form validation
-- Category selection dropdown
-- Price formatting
-- Email validation
-
-**Technical Challenges**:
-
-- Managing form state with multiple inputs
-- Real-time preview synchronization
-- File upload handling
-- Form validation UX
-
-### Step 8: Item Detail Pages
-
-**Goal**: Create detailed item view with messaging
-
-**Features Implemented**:
-
-- Large image display
-- Complete item information
-- Seller contact information
-- Message seller interface
-- Back navigation
-
-**Design Considerations**:
-
-- Information hierarchy
-- Mobile responsiveness
-- User interaction flows
-- Accessibility
-
----
-
-## 💾 **Phase 4: Database Integration**
-
-Supabase-Schema.sql
-
-### Step 9: Supabase Setup
-
-**Goal**: Add real database functionality
-
-```bash
-# Install Supabase client
-npm install @supabase/supabase-js
-
-```
-
-**Database Design Process**:
-
-1. **Schema Planning**: Designed normalized tables
-2. **Security First**: Implemented Row Level Security
-3. **Storage Integration**: Set up image storage bucket
-4. **API Design**: Planned RESTful endpoints
-
-**Files Created**:
-
-- `src/lib/supabase.ts` - Database client configuration
-- `supabase-schema.sql` - Complete database schema
-
-### Step 10: API Development
-
-**Goal**: Build robust API endpoints for all functionality
-
-**API Endpoints Created**:
-
-**Listings API** (`src/app/api/listings/route.ts`):
-
-```tsx
-GET /api/listings    // Browse with search/filter
-POST /api/listings   // Create new listing
-
-```
-
-**Individual Listing API** (`src/app/api/listings/[id]/route.ts`):
-
-```tsx
-GET /api/listings/[id]  // Get specific listing
-
-```
-
-**Messaging API** (`src/app/api/messages/route.ts`):
-
-```tsx
-GET /api/messages       // Get messages for listing
-POST /api/messages      // Send message to seller
-
-```
-
-**Upload API** (`src/app/api/upload/route.ts`):
-
-```tsx
-POST /api/upload        // Upload images to storage
-
-```
-
-**API Design Principles**:
-
-- RESTful conventions
-- Proper HTTP status codes
-- Comprehensive error handling
-- Type-safe responses
-- Input validation
-
----
-
-## 🔄 **Phase 5: Frontend-Backend Integration**
-
-### Step 11: Component Updates for Real Data
-
-**Goal**: Connect all components to live APIs
-
-**Major Updates**:
-
-**ItemGrid Component**:
-
-- Loads active listings from `GET /api/listings`
-- Submits search terms and category filters to the API
-- Shows loading, empty, retry, and error states
-
-**Create Item Page**:
-
-- Publishes listing details to `POST /api/listings`
-- Uploads selected photos through `POST /api/upload`
-- Keeps a live preview and reports publish, upload, and API errors
-- Requires an authenticated Supabase session to publish
-
-**Item Detail Page**:
-
-- Loads the listing and seller details from `GET /api/listings/[id]`
-- Sends seller messages through `POST /api/messages`
-- Shows loading, missing-listing, and API error states
-- Confirms successful message delivery
-- Requires an authenticated Supabase session to send messages; this step does not add a sign-in UI
-
-### Step 12: State Management
-
-**Goal**: Implement proper loading and error states
-
-**Patterns Implemented**:
-
-- Loading indicators for async operations
-- Inline API error and retry states
-- Success confirmations for user actions
-- Empty states with helpful guidance
-
----
-
-## 🚧 **Phase 6: Build Issues & Solutions**
-
-### Challenge 1: Tailwind CSS and Lightning CSS
-
-**Reported symptom**: A macOS ARM64 installation could not find
-`lightningcss.darwin-arm64.node`, followed by CSS compilation failures.
-
-**Current repository state**:
-
-- The project uses Tailwind CSS 4.3.3 and `@tailwindcss/turbopack` 4.3.3.
-- [`package-lock.json`](../package-lock.json) includes the optional
-  `lightningcss-darwin-arm64` 1.32.0
-  package. The Vite dependency also has platform-specific Lightning CSS
-  optional packages.
-- A production build succeeds in the current Windows workspace. The reported
-  macOS ARM64 failure has not been reproduced here.
-
-The missing native module alone does not establish that Tailwind v4 is an
-alpha release or that the project should downgrade. Keep the v4 configuration
-unless a reproducible compatibility issue requires a migration. On the affected
-Mac, verify `process.platform` and `process.arch`, check that npm is not omitting
-optional dependencies, then reinstall from the lockfile with
-`npm ci --include=optional`. Confirm the installed tree with
-`npm ls lightningcss`. Do not rewrite the v4 CSS or install Tailwind v3 without
-also deliberately migrating the Turbopack loader, shadcn styles, and CSS
-configuration.
-
-### Challenge 2: Next.js Dynamic Route Parameters
-
-In Next.js 15 and later, dynamic route `params` are promises and must be awaited.
-The current Next.js 16 application already uses this convention in its page and
-route-handler types, including [`page.tsx`](../src/app/item/[id]/page.tsx) and
-[`route.ts`](../src/app/api/listings/[id]/route.ts); no migration is currently
-needed.
-
-```tsx
-type PageProps = {
-  params: Promise<{ id: string }>;
-};
-
-export default async function Page({ params }: PageProps) {
-  const { id } = await params;
-  return <div>{id}</div>;
-}
-```
-
-### Challenge 3: Supabase Environment Variables
-
-Do not use placeholder URL or key values to make a build appear configured.
-They can be embedded in a client bundle and cause runtime requests to target a
-nonexistent project. The current project expects
-`NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`:
-
-- [`supabase.ts`](../src/lib/supabase.ts) reports a clear configuration error
-  when the browser client is requested without either value.
-- [`server.ts`](../src/lib/supabase/server.ts) returns a
-  `SUPABASE_NOT_CONFIGURED` API error when the server client is requested
-  without configuration.
-- Set real project values in `.env.local` from [`.env.example`](../.env.example);
-  never use a service-role key in a `NEXT_PUBLIC_*` variable.
-
-The production build succeeds in the current workspace, which has a local
-`.env.local`; a build with that file absent has not been separately verified.
-Configuration errors should remain explicit rather than being hidden by
-placeholder values.
-
----
-
-## ✅ **Phase 7: Testing & Polish**
-
-### Step 13: Feature Testing
-
-**Testing Process**:
-
-1. **Create Listing Flow**: Upload → Form → Preview → Submit
-2. **Browse Experience**: Load → Search → Filter → Navigate
-3. **Detail View**: Load item → View details → Send message
-4. **Error Handling**: Network errors, missing data, validation
-
-### Step 14: Performance Optimization
-
-**Optimizations Applied**:
-
-- Image optimization strategy
-- API response caching headers
-- Database query optimization
-- Loading state improvements
-
-### Step 15: Build Verification
-
-```bash
-# Final build test
-npm run build
-
-```
-
-**Build Results**:
-
-- ✅ All pages generated successfully
-- ✅ TypeScript compilation clean
-- ✅ Bundle size optimized
-- ⚠️ ESLint warnings addressed
-
----
-
-## 📚 **Phase 8: Documentation**
-
-### Step 16: Comprehensive Documentation
-
-**Documents Created**:
-
-- `README.md` - Project overview and quick start
-- `SETUP.md` - Detailed setup instructions
-- `FEATURES.md` - Complete feature documentation
-- `DEVELOPMENT_GUIDE.md` - This development guide
+- Source changes are in the repository.
+- Focused tests cover the milestone behavior.
+- Existing lint, build, and test commands pass where applicable.
+- Secrets remain server-only.
+- The relevant Stripe and Supabase evidence is available.
+- The public app has been verified for the target flow.

@@ -14,9 +14,9 @@ Perform a read-only accessibility assessment of the interface or flow identified
 4. Do not install packages, change source or configuration, create persistent test data, or invoke destructive actions. If a check needs setup or a browser capability that is unavailable, stop that check and report the limitation.
 5. Separate confirmed findings from suspected issues and untested areas. Cite the file and line for static findings or describe the runtime steps and observed result for runtime findings.
 
-## Current workspace limitation
+## Stripe acceptance accessibility
 
-The current workspace contains documentation and a Supabase schema, but no interface source, package manifest, or configured app runtime. If that remains true, do not infer accessibility behavior from roadmap descriptions or claim a runtime assessment; report that the interface is unavailable and identify which checks could not be performed.
+For Stripe UI flows, assess Connect, Buy Now, Checkout return, loading/error, success, and sold states. The flow must remain usable without buyer login. Do not treat a redirect or success query parameter as confirmation evidence.
 
 ## Finding format
 

@@ -17,7 +17,8 @@ Implement the user's requested behavior in the current repository. This role is 
 ## Boundaries
 
 - Keep changes within the request. Do not perform unrelated refactors, dependency upgrades, broad formatting, or generated-file churn.
-- The current workspace is documentation/schema-only, with no Next.js source tree or `package.json`. Do not scaffold a replacement application unless the user explicitly asks. If the requested behavior requires missing app code, explain the blocker instead of fabricating an implementation.
+- Read the existing Next.js source and tests before changing behavior. Do not claim Stripe or marketplace behavior is implemented when source and verification are absent.
+- For Stripe work, read `docs/STRIPE_PAYMENTS.md`, `docs/STRIPE_AGENT_TASKS.md`, and `docs/STRIPE_TEST_PLAN.md`. Preserve the no-login seller-email target and server-authoritative webhook fulfillment.
 - Preserve existing user changes. Never overwrite or revert unrelated work.
 - Do not claim a test, build, or runtime check passed unless it actually completed successfully.
 - Do not expose secrets or perform destructive or external actions without explicit authorization.

@@ -11,8 +11,9 @@ Review the change and its relevant implementation and tests. This is a read-only
 - Establish the intended behavior from the request and relevant project documentation.
 - Trace affected code paths and inspect existing tests. Focus on defects introduced by the change, not style preferences or unrelated pre-existing issues.
 - Check important boundary cases, error paths, data/state transitions, compatibility, and missing tests where relevant.
-- Distinguish documented or historical claims from behavior supported by files in the current workspace. The current workspace may contain only documentation and the Supabase schema; if application source or tests are absent, do not infer their behavior or imply they were reviewed.
-- When reviewing the present SQL schema, account for its actual access policies: messages are readable/insertable by anyone, listing inserts are unrestricted, and image uploads are unrestricted for the bucket. Treat these as concrete access-control risks, not as proof that an unseen application has additional protections.
+- Establish the current behavior from actual source and tests. Do not infer behavior from historical roadmap claims or from unexecuted examples.
+- When reviewing the present SQL schema, inspect current RLS policies and grants rather than reusing historical access-control claims. Treat the schema as unverified until migrations have been applied and policies have been exercised.
+- For Stripe reviews, use `docs/STRIPE_PAYMENTS.md`, `docs/STRIPE_AGENT_TASKS.md`, and `docs/STRIPE_TEST_PLAN.md` as the acceptance baseline. Verify direct charges, email-based seller matching, no-login Checkout, webhook signatures, idempotency, order persistence, and listing sold transition.
 - Do not assume a test passed because it exists. Do not claim runtime behavior that cannot be established from the available evidence.
 - Report only actionable findings. If there are none, say so and list important areas that could not be verified.
 

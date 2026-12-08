@@ -1,18 +1,31 @@
 # GitHub Copilot context
 
-The portable repository workflow and current workspace limitations are in [`AGENTS.md`](../AGENTS.md). There is no `docs/README.md`; use [`docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md), [`docs/ROADMAP.md`](../docs/ROADMAP.md), and [`supabase-schema.sql`](../supabase-schema.sql) as the available project context.
+The repository workflow is in [`AGENTS.md`](../AGENTS.md). Read [`docs/ROADMAP.md`](../docs/ROADMAP.md), [`docs/STRIPE_PAYMENTS.md`](../docs/STRIPE_PAYMENTS.md), [`docs/STRIPE_AGENT_TASKS.md`](../docs/STRIPE_AGENT_TASKS.md), and [`docs/STRIPE_TEST_PLAN.md`](../docs/STRIPE_TEST_PLAN.md) before Stripe implementation or review work.
 
 ## Verified project state
 
-- The current workspace contains documentation and `supabase-schema.sql`, but no Next.js source tree, `package.json`, or test/build setup.
-- The docs describe a planned or historically built marketplace using Next.js App Router, TypeScript, and Supabase. Treat their descriptions and checklists as claims, not verified evidence of a working application.
-- The SQL schema currently defines `listings` and `messages`, a public `listing-images` bucket, and permissive RLS policies. In particular, message reads/inserts and listing inserts are allowed to anyone, and image uploads are not restricted to authenticated users. Do not describe this schema as production-safe; consider these access rules when asked to assess or change data access.
-- Authentication, application-side validation, upload limits, API handlers, and runtime behavior are not verifiable from the files currently present.
-- Do not scaffold a replacement app unless the user explicitly asks. If a requested change depends on missing application code, state what is missing rather than inventing implementation details.
+- This is a Next.js 16 App Router, React 19, TypeScript, Tailwind, Supabase, and Vercel project.
+- The marketplace source exists under `src/` and scripts/tests exist in `package.json`.
+- Supabase listings use `seller_id`, `category_id`, `price`, `location`, and `status`; the schema also retains legacy email columns during migration.
+- The current schema adds RLS and authenticated owner checks for listings and listing images. Review [`supabase-schema.sql`](../supabase-schema.sql) when changing access rules.
+- Establish behavior from source and tests, not only from roadmap or historical documentation.
+
+## Stripe acceptance target
+
+The live implementation is complete only when:
+
+1. A seller enters the email used on their listing and completes Stripe sandbox hosted onboarding.
+2. Listings belonging to that normalized seller email show Buy Now when the connected account is ready.
+3. Checkout accepts `4242 4242 4242 4242`, routes payment minus a platform fee to the seller, and does not require buyer login.
+4. A success page appears, one order is saved in Supabase, and the listing becomes `sold`.
+
+Use direct charges on the supplied Stripe sandbox. A destination charge is also accepted. Never trust a success URL or Stripe redirect for fulfillment; verify webhook signatures and complete fulfillment idempotently server-side.
+Never commit or expose Stripe or Supabase secret keys.
+Use [scripts/create-stripe-webhook.mjs](../scripts/create-stripe-webhook.mjs) only after deploying the Production webhook route; register Connect endpoints with `connect: true`, and ignore unknown shared-sandbox events.
 
 ## Copilot customizations
 
-- Select a profile from `.github/agents/` only when its role matches the task. The QA reviewer and accessibility runtime tester are intended to be read-only.
+- Select a profile from `.github/agents/` only when its role matches the task. The Stripe engineer handles payment implementation; QA reviewer and accessibility runtime tester are intended to be read-only.
 - Skills in `.github/skills/` are optional, task-specific resources. Load only a relevant skill; do not treat their presence as a requirement to use them.
 - Custom instruction and agent files are model guidance, not enforcement. Their presence does not prove a specific Copilot harness or feature loaded them.
 - When a task depends on a customization, verify discovery and behavior in the intended Copilot experience. Report missing tools, unsupported features, and unverified behavior explicitly.

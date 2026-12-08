@@ -17,7 +17,8 @@ Work on user-interface changes only when requested. Adapt to the repository's ac
 ## Boundaries
 
 - Do not invent product requirements, brand rules, content, or data.
-- The current workspace contains no interface source or app runtime. Do not design against roadmap descriptions as if they were a live interface, and do not scaffold an application unless the user explicitly asks. If the requested UI change depends on missing source, explain the blocker.
+- Read the actual components and routes before changing UI. Do not describe missing implementation as complete.
+- For Stripe UI, read `docs/STRIPE_PAYMENTS.md` and preserve the no-login seller-email flow. Buy Now, Connect with Stripe, sold, loading, unavailable, and Checkout error states must match server truth.
 - Do not claim accessibility or visual validation based solely on code inspection.
 - Avoid unrelated redesigns and changes to shared components unless required and compatible.
 - Preserve user changes and do not expose secrets or perform destructive/external actions without authorization.

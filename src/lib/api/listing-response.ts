@@ -2,7 +2,19 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { throwSupabaseError } from "@/lib/api/http";
 
-type ListingRow = Database["public"]["Tables"]["listings"]["Row"];
+type ListingRow = Pick<
+  Database["public"]["Tables"]["listings"]["Row"],
+  | "id"
+  | "seller_id"
+  | "category_id"
+  | "title"
+  | "description"
+  | "price"
+  | "location"
+  | "status"
+  | "created_at"
+  | "updated_at"
+>;
 
 export const LISTING_SELECT =
   "id, seller_id, category_id, title, description, price, location, status, created_at, updated_at";

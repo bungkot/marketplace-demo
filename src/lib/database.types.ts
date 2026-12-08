@@ -1,4 +1,5 @@
 export type ListingStatus = "draft" | "active" | "sold";
+export type OrderStatus = "pending" | "paid" | "expired" | "failed" | "refunded";
 
 type Table<Row, Insert, Update> = {
   Row: Row;
@@ -38,6 +39,7 @@ export type Database = {
         {
           id: string;
           seller_id: string | null;
+          seller_email: string | null;
           category_id: string | null;
           title: string;
           description: string | null;
@@ -50,6 +52,7 @@ export type Database = {
         {
           id?: string;
           seller_id: string;
+          seller_email?: string | null;
           category_id: string;
           title: string;
           description?: string | null;
@@ -90,6 +93,76 @@ export type Database = {
           sort_order?: number;
         }
       >;
+      seller_stripe_accounts: Table<
+        {
+          seller_email: string;
+          stripe_account_id: string;
+          details_submitted: boolean;
+          charges_enabled: boolean;
+          payouts_enabled: boolean;
+          created_at: string;
+          updated_at: string;
+        },
+        {
+          seller_email: string;
+          stripe_account_id: string;
+          details_submitted?: boolean;
+          charges_enabled?: boolean;
+          payouts_enabled?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        },
+        {
+          seller_email?: string;
+          stripe_account_id?: string;
+          details_submitted?: boolean;
+          charges_enabled?: boolean;
+          payouts_enabled?: boolean;
+          updated_at?: string;
+        }
+      >;
+      orders: Table<
+        {
+          id: string;
+          listing_id: string;
+          buyer_email: string | null;
+          seller_email: string;
+          stripe_checkout_session_id: string;
+          stripe_payment_intent_id: string | null;
+          amount_cents: number;
+          currency: string;
+          platform_fee_amount: number;
+          status: OrderStatus;
+          created_at: string;
+          updated_at: string;
+        },
+        {
+          id?: string;
+          listing_id: string;
+          buyer_email?: string | null;
+          seller_email: string;
+          stripe_checkout_session_id: string;
+          stripe_payment_intent_id?: string | null;
+          amount_cents: number;
+          currency?: string;
+          platform_fee_amount?: number;
+          status?: OrderStatus;
+          created_at?: string;
+          updated_at?: string;
+        },
+        {
+          listing_id?: string;
+          buyer_email?: string | null;
+          seller_email?: string;
+          stripe_checkout_session_id?: string;
+          stripe_payment_intent_id?: string | null;
+          amount_cents?: number;
+          currency?: string;
+          platform_fee_amount?: number;
+          status?: OrderStatus;
+          updated_at?: string;
+        }
+      >;
       messages: Table<
         {
           id: string;
@@ -113,7 +186,15 @@ export type Database = {
       >;
     };
     Views: Empty;
-    Functions: Empty;
+    Functions: {
+      complete_marketplace_order: {
+        Args: {
+          p_checkout_session_id: string;
+          p_payment_intent_id: string;
+        };
+        Returns: boolean;
+      };
+    };
     Enums: Empty;
     CompositeTypes: Empty;
   };

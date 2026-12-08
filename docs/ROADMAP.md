@@ -35,12 +35,12 @@ Verification record (2026-12-08):
 - The repository uses Next.js 16.5.0, React 19, Supabase SSR/JS, Stripe 23.3.0, Vitest, and Playwright. `npm run lint` and `npm run build` pass.
 - Existing application routes cover listings, messages, uploads, and auth; no Stripe payment routes or UI exist yet. The listing API derives values from server-side records and uses existing auth/validation helpers.
 - `supabase-schema.sql` defines the current listings, profiles, messages, and listing image schema with RLS and explicit grants. The checked-in migration only adds message read status. A linked Supabase project reference is present locally, but the Supabase CLI is unavailable, so the remote applied migration history and live schema could not be verified.
-- `npm test` reports 66 passing and 2 failing tests. Both failures are the Supabase client setup tests expecting `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; neither is configured in this environment.
+- Without Supabase environment values, `npm test` has 66 passing and 2 Supabase client setup failures. With non-secret test URL/key placeholders, all 68 tests pass.
 - A repository scan found no Stripe/Supabase secret values. `.env.local` is ignored by Git. Server-only Stripe and Supabase variables, including `SUPABASE_SERVICE_ROLE_KEY`, are documented as blank placeholders in `.env.example`.
 
 ## Milestone 1: Payment Data Model
 
-Status: pending
+Status: schema and types implemented locally; remote migration and database verification pending
 
 Work:
 
@@ -49,6 +49,14 @@ Work:
 - Add `orders` with Checkout Session and payment intent idempotency.
 - Add RLS, indexes, constraints, and explicit grants.
 - Add an atomic or conditional mechanism that changes an active listing to `sold`.
+
+Implementation record (2026-12-08):
+
+- Added `20261208222900_marketplace_payment_data.sql` and synchronized `supabase-schema.sql` and the typed Supabase database model.
+- Listing seller email is backfilled and normalized, then maintained from the authenticated user's email by a database trigger. It is not granted to public or authenticated roles; the server `service_role` receives only the fields needed for payment flows.
+- `seller_stripe_accounts` and `orders` have RLS enabled, no public/authenticated grants, explicit `service_role` grants, normalized email constraints, and supporting indexes. Checkout Session IDs and non-null Payment Intent IDs are unique.
+- `complete_marketplace_order` atomically changes only an active listing and its pending order to sold/paid. A retry with the same session and Payment Intent is idempotent; another order cannot sell an already-sold listing.
+- `npm run lint`, `npm run build`, and all 68 unit tests pass. Tests do not execute SQL migrations; the remote Supabase migration state remains unverified because the Supabase CLI is unavailable.
 
 Exit gate:
 

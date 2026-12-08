@@ -15,7 +15,7 @@ This roadmap assumes direct charges on the supplied sandbox. Destination charges
 
 ## Milestone 0: Baseline and Guardrails
 
-Status: required before feature work
+Status: local baseline verified; external Supabase state remains unverified
 
 Work:
 
@@ -29,6 +29,14 @@ Exit gate:
 - Current behavior is established from source and tests.
 - Payment work is separated from unrelated marketplace changes.
 - Environment variables are documented in `.env.example`.
+
+Verification record (2026-12-08):
+
+- The repository uses Next.js 16.5.0, React 19, Supabase SSR/JS, Stripe 23.3.0, Vitest, and Playwright. `npm run lint` and `npm run build` pass.
+- Existing application routes cover listings, messages, uploads, and auth; no Stripe payment routes or UI exist yet. The listing API derives values from server-side records and uses existing auth/validation helpers.
+- `supabase-schema.sql` defines the current listings, profiles, messages, and listing image schema with RLS and explicit grants. The checked-in migration only adds message read status. A linked Supabase project reference is present locally, but the Supabase CLI is unavailable, so the remote applied migration history and live schema could not be verified.
+- `npm test` reports 66 passing and 2 failing tests. Both failures are the Supabase client setup tests expecting `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; neither is configured in this environment.
+- A repository scan found no Stripe/Supabase secret values. `.env.local` is ignored by Git. Server-only Stripe and Supabase variables, including `SUPABASE_SERVICE_ROLE_KEY`, are documented as blank placeholders in `.env.example`.
 
 ## Milestone 1: Payment Data Model
 

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   parseListingFilters,
   parseListingInput,
+  parseCheckoutAvailabilityQuery,
+  parseCheckoutCreateInput,
   parseMessageInput,
   parseSellerEmailInput,
   parseUploadFormData,
@@ -97,6 +99,32 @@ describe("API validation", () => {
         stripeAccountId: "attacker-controlled",
       }),
     ).toThrow("Unknown field: stripeAccountId.");
+  });
+
+  it("accepts only a valid listing ID for checkout", () => {
+    const listingId = "550e8400-e29b-41d4-a716-446655440000";
+    expect(parseCheckoutCreateInput({ listingId })).toEqual({ listingId });
+    expect(
+      parseCheckoutAvailabilityQuery(
+        new URLSearchParams(`listingId=${listingId}`),
+      ),
+    ).toBe(listingId);
+
+    expect(() =>
+      parseCheckoutCreateInput({ listingId: "not-a-uuid" }),
+    ).toThrow("listingId must be a UUID.");
+    expect(() =>
+      parseCheckoutCreateInput({
+        listingId,
+        amount: 1,
+        sellerStripeAccountId: "attacker-controlled",
+      }),
+    ).toThrow("Unknown field: amount.");
+    expect(() =>
+      parseCheckoutAvailabilityQuery(
+        new URLSearchParams(`listingId=${listingId}&amount=1`),
+      ),
+    ).toThrow("Unknown query parameter: amount.");
   });
 
   it("accepts exactly one image file in the upload form", () => {

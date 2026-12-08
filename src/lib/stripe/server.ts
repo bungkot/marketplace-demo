@@ -27,6 +27,28 @@ export function getStripeOnboardingUrls(): {
   returnUrl: string;
   refreshUrl: string;
 } {
+  const origin = getStripeAppOrigin();
+  return {
+    returnUrl: new URL("/settings/stripe?stripe=return", origin).toString(),
+    refreshUrl: new URL("/settings/stripe?stripe=refresh", origin).toString(),
+  };
+}
+
+export function getStripeCheckoutUrls(listingId: string): {
+  successUrl: string;
+  cancelUrl: string;
+} {
+  const origin = getStripeAppOrigin();
+  return {
+    successUrl: `${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
+    cancelUrl: new URL(
+      `/item/${encodeURIComponent(listingId)}?checkout=cancel`,
+      origin,
+    ).toString(),
+  };
+}
+
+function getStripeAppOrigin(): string {
   const configuredUrl = process.env.NEXT_PUBLIC_APP_URL;
   if (!configuredUrl) {
     throw new ApiError(
@@ -71,11 +93,7 @@ export function getStripeOnboardingUrls(): {
     );
   }
 
-  const origin = appUrl.origin;
-  return {
-    returnUrl: new URL("/settings/stripe?stripe=return", origin).toString(),
-    refreshUrl: new URL("/settings/stripe?stripe=refresh", origin).toString(),
-  };
+  return appUrl.origin;
 }
 
 export function getStripeAccountReadiness(

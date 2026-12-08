@@ -10,6 +10,7 @@ import {
   formatMarketplacePrice,
 } from "@/components/marketplace/items";
 import { MessageSellerForm } from "@/components/marketplace/message-seller-form";
+import { BuyNowButton } from "@/components/marketplace/buy-now-button";
 import {
   Card,
   CardContent,
@@ -263,6 +264,20 @@ export function ListingDetail({ id }: ListingDetailProps) {
                 </div>
               </CardContent>
             </Card>
+            {listing.status === "active" ? (
+              <div className="mt-5">
+                <BuyNowButton listingId={listing.id} />
+              </div>
+            ) : (
+              <p
+                role="status"
+                className="mt-5 rounded-2xl border border-border/70 bg-card p-5 text-sm text-muted-foreground"
+              >
+                {listing.status === "sold"
+                  ? "This listing has been sold."
+                  : "This listing is not available for purchase."}
+              </p>
+            )}
             {listing.status === "active" && listing.seller ? (
               <div className="mt-5">
                 <MessageSellerForm

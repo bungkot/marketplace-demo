@@ -21,7 +21,7 @@ Follow `docs/ROADMAP.md` milestone order. Complete each milestone gate before st
 - Do not rewrite the marketplace UI to add the payment flow.
 - Do not treat a Stripe redirect or success query parameter as payment confirmation.
 - Use `request.text()` for Stripe webhook raw-body verification.
-- Use the service-role Supabase client only in server code that performs webhook fulfillment.
+- Use the service-role Supabase client only in server-side Stripe operations that require private payment data, never in client modules.
 
 ## Task 1: Stripe and Environment Preparation
 
@@ -116,7 +116,8 @@ Tests:
 - Unonboarded seller is rejected.
 - Buyer cannot submit price or fee.
 - Sold listing is rejected.
-- Duplicate session creation cannot create duplicate orders.
+- A pending reservation is stored before Stripe Checkout creation.
+- An open pending session is reused and a second pending order is prevented.
 
 ## Task 5: Webhook Fulfillment
 

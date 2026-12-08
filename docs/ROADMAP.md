@@ -95,7 +95,7 @@ Exit gate:
 
 ## Milestone 3: Server-Authoritative Checkout
 
-Status: pending
+Status: checkout implementation complete locally; Supabase migration and sandbox checkout remain unverified
 
 Work:
 
@@ -107,6 +107,14 @@ Work:
 - Create direct-charge Checkout with an application fee.
 - Create a pending order.
 - Add Buy Now and unavailable states to the listing UI.
+
+Implementation and verification record:
+
+- Added anonymous `POST /api/stripe/checkout` and a read-only availability endpoint. Checkout accepts only a UUID listing ID, derives seller, title, price, and currency from Supabase, retrieves current Stripe account readiness, and rechecks listing status before session creation.
+- Checkout uses a connected-account direct charge with a server-calculated 10% application fee. It inserts one pending order reservation before creating the Stripe Session, then attaches the Session ID before returning only the hosted Checkout URL. A partial unique index prevents more than one pending checkout per listing; open sessions are reused and stale sessions are expired before replacement.
+- Added `/api/stripe/checkout/availability`, which returns only a boolean based on active listing and persisted seller readiness. Listing detail displays Buy Now only when that check succeeds, reports unavailable/sold/error states, and redirects only to a validated Stripe Checkout URL. Item detail pages are public so buyers do not need marketplace login.
+- Added a migration and synchronized `supabase-schema.sql` for the one-pending-checkout-per-listing constraint. Focused API, price/fee, availability, UI, and public-route tests pass.
+- The new migration has not been applied to Supabase, and a real sandbox Checkout payment and webhook fulfillment have not been run. The success page and paid-to-sold webhook remain Milestones 4–5.
 
 Exit gate:
 

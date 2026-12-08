@@ -1,3 +1,5 @@
+import { unstable_rethrow } from "next/navigation";
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -23,6 +25,8 @@ export function apiHandler<Context extends unknown[]>(
     try {
       return await handler(request, ...args, responseHeaders);
     } catch (error) {
+      unstable_rethrow(error);
+
       if (error instanceof ApiError) {
         return jsonResponse(
           { error: { code: error.code, message: error.message } },

@@ -33,6 +33,10 @@ export type MessageCreateInput = {
   body: string;
 };
 
+export type CheckoutCreateInput = {
+  listingId: string;
+};
+
 export type UploadInput = {
   listingId: string;
   file: File;
@@ -272,6 +276,39 @@ export function parseSellerEmailInput(value: unknown): string {
   }
 
   return email;
+}
+
+export function parseCheckoutCreateInput(
+  value: unknown,
+): CheckoutCreateInput {
+  if (!isRecord(value)) {
+    throw new ApiError(400, "INVALID_BODY", "The request body must be an object.");
+  }
+  assertOnlyKeys(value, ["listingId"]);
+
+  return {
+    listingId: validateUuid(
+      requiredString(value, "listingId", 36),
+      "listingId",
+    ),
+  };
+}
+
+export function parseCheckoutAvailabilityQuery(
+  query: URLSearchParams,
+): string {
+  for (const key of query.keys()) {
+    if (key !== "listingId") {
+      throw new ApiError(400, "INVALID_QUERY", `Unknown query parameter: ${key}.`);
+    }
+  }
+
+  const listingId = singleQueryValue(query, "listingId");
+  if (!listingId) {
+    throw new ApiError(400, "INVALID_QUERY", "listingId is required.");
+  }
+
+  return validateUuid(listingId, "listingId");
 }
 
 export function parseMessageInput(value: unknown): MessageCreateInput {

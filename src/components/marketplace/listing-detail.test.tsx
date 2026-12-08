@@ -77,4 +77,37 @@ describe("ListingDetail", () => {
       screen.queryByRole("button", { name: "Try again" }),
     ).not.toBeInTheDocument();
   });
+
+  it("shows sold state without offering Buy Now", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        Response.json({
+          data: {
+            id: "550e8400-e29b-41d4-a716-446655440000",
+            title: "Sold camera",
+            description: null,
+            price: 120,
+            location: "Brooklyn, NY",
+            status: "sold",
+            categoryId: "electronics",
+            createdAt: "2024-05-16T12:00:00.000Z",
+            updatedAt: "2024-05-16T12:00:00.000Z",
+            category: { id: "electronics", name: "Electronics" },
+            seller: { id: "seller-id", displayName: "Camera seller" },
+            images: [],
+          },
+        }),
+      ),
+    );
+
+    render(
+      <ListingDetail id="550e8400-e29b-41d4-a716-446655440000" />,
+    );
+
+    expect(await screen.findByText("This listing has been sold."))
+      .toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Buy Now" }))
+      .not.toBeInTheDocument();
+  });
 });

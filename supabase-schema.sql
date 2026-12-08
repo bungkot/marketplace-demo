@@ -459,6 +459,9 @@ CREATE TABLE IF NOT EXISTS public.orders (
 
 CREATE INDEX IF NOT EXISTS orders_listing_id_created_at_idx
   ON public.orders(listing_id, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS orders_one_pending_per_listing_idx
+  ON public.orders(listing_id)
+  WHERE status = 'pending';
 CREATE INDEX IF NOT EXISTS orders_seller_email_created_at_idx
   ON public.orders(seller_email, created_at DESC);
 CREATE INDEX IF NOT EXISTS orders_status_created_at_idx

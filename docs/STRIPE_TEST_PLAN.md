@@ -29,12 +29,14 @@ Testing should cover:
 - Rejects draft and sold listings.
 - Rejects sellers with missing Stripe account state.
 - Rejects sellers with `charges_enabled = false`.
+- Reports Checkout availability without exposing seller account IDs or capability details.
 - Calculates integer amount from the listing server record.
 - Calculates 10% fee as integer cents.
 - Uses the listing seller as the destination.
 - Does not accept client-provided amount or seller account.
 - Creates a pending order.
-- Prevents duplicate active Checkout for the same listing if the implementation chooses to cap it.
+- Stores a pending reservation before Stripe session creation.
+- Reuses an open pending Checkout Session and prevents multiple pending orders for one listing.
 
 ### Webhook
 
@@ -64,6 +66,7 @@ Testing should cover:
 - Listing detail shows Buy Now for an onboarded seller.
 - Listing detail hides or disables Buy Now for an unonboarded seller.
 - Sold listings do not show Buy Now.
+- Listing detail shows an unavailable state if seller payment readiness is missing.
 - Checkout API errors produce a visible, accessible error state.
 - Success page distinguishes pending, paid, expired, and failed states.
 - Success page never marks an item sold client-side.

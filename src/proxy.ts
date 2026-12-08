@@ -7,6 +7,7 @@ function isPublicRoute(pathname: string) {
   return (
     pathname === "/" ||
     pathname === "/settings/stripe" ||
+    pathname.startsWith("/item/") ||
     pathname === "/auth/callback" ||
     pathname.startsWith("/auth/callback/")
   );

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  getStripeCheckoutUrls,
   getStripeOnboardingUrls,
   isStripeAccountReady,
 } from "@/lib/stripe/server";
@@ -18,6 +19,20 @@ describe("Stripe server configuration", () => {
         "https://marketplace.example/settings/stripe?stripe=return",
       refreshUrl:
         "https://marketplace.example/settings/stripe?stripe=refresh",
+    });
+  });
+
+  it("builds checkout redirects from the configured origin and listing ID", () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://marketplace.example");
+    vi.stubEnv("NODE_ENV", "production");
+
+    expect(
+      getStripeCheckoutUrls("550e8400-e29b-41d4-a716-446655440000"),
+    ).toEqual({
+      successUrl:
+        "https://marketplace.example/checkout/success?session_id={CHECKOUT_SESSION_ID}",
+      cancelUrl:
+        "https://marketplace.example/item/550e8400-e29b-41d4-a716-446655440000?checkout=cancel",
     });
   });
 

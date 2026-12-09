@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   ApiError,
-  apiHandler,
+  apiHandlerWithoutRouteContext,
   assertContentLengthAtMost,
   assertSameOrigin,
   jsonResponse,
@@ -18,7 +18,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 const IMAGE_BUCKET = "listing-images";
 
-export const POST = apiHandler<[]>(async (request, responseHeaders) => {
+export const POST = apiHandlerWithoutRouteContext(async (request, responseHeaders) => {
   assertSameOrigin(request);
 
   const contentType = request.headers.get("content-type");

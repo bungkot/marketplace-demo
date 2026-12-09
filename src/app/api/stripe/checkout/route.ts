@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type Stripe from "stripe";
 import {
-  apiHandler,
+  apiHandlerWithoutRouteContext,
   ApiError,
   assertSameOrigin,
   jsonResponse,
@@ -135,7 +135,7 @@ function getCheckoutSessionParams(
   };
 }
 
-export const POST = apiHandler<[]>(async (request, responseHeaders) => {
+export const POST = apiHandlerWithoutRouteContext(async (request, responseHeaders) => {
   assertSameOrigin(request);
   const { listingId } = parseCheckoutCreateInput(await readJsonBody(request));
   const supabase = createServiceRoleSupabaseClient();

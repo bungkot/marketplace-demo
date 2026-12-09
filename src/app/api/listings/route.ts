@@ -1,4 +1,10 @@
-import { apiHandler, assertSameOrigin, jsonResponse, readJsonBody, throwSupabaseError } from "@/lib/api/http";
+import {
+  apiHandlerWithoutRouteContext,
+  assertSameOrigin,
+  jsonResponse,
+  readJsonBody,
+  throwSupabaseError,
+} from "@/lib/api/http";
 import { requireUserId } from "@/lib/api/auth";
 import { LISTING_SELECT, toListingApiItems } from "@/lib/api/listing-response";
 import {
@@ -11,7 +17,7 @@ function escapeLikeValue(value: string): string {
   return value.replace(/[\\%_]/g, "\\$&");
 }
 
-export const GET = apiHandler<[]>(async (request, responseHeaders) => {
+export const GET = apiHandlerWithoutRouteContext(async (request, responseHeaders) => {
   const filters = parseListingFilters(new URL(request.url).searchParams);
   const supabase = await createServerSupabaseClient(responseHeaders);
 
@@ -74,7 +80,7 @@ export const GET = apiHandler<[]>(async (request, responseHeaders) => {
   );
 });
 
-export const POST = apiHandler<[]>(async (request, responseHeaders) => {
+export const POST = apiHandlerWithoutRouteContext(async (request, responseHeaders) => {
   assertSameOrigin(request);
   const input = parseListingInput(await readJsonBody(request));
   const supabase = await createServerSupabaseClient(responseHeaders);

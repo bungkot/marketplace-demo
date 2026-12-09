@@ -1,6 +1,6 @@
 import type Stripe from "stripe";
 import {
-  apiHandler,
+  apiHandlerWithoutRouteContext,
   ApiError,
   assertContentLengthAtMost,
   jsonResponse,
@@ -218,7 +218,7 @@ async function handleAccountUpdated(
   }
 }
 
-export const POST = apiHandler<[]>(async (request, responseHeaders) => {
+export const POST = apiHandlerWithoutRouteContext(async (request, responseHeaders) => {
   const signature = request.headers.get("stripe-signature");
   if (!signature) {
     throw new ApiError(

@@ -16,6 +16,10 @@ type ApiHandler<Context extends unknown[]> = (
   ...args: [...Context, responseHeaders: Headers]
 ) => Promise<Response>;
 
+export type ApiRouteContext = {
+  params: Promise<Record<string, string>>;
+};
+
 export function apiHandler<Context extends unknown[]>(
   handler: ApiHandler<Context>,
 ): (request: Request, ...args: Context) => Promise<Response> {
@@ -48,6 +52,16 @@ export function apiHandler<Context extends unknown[]>(
       );
     }
   };
+}
+
+export function apiHandlerWithoutRouteContext(
+  handler: ApiHandler<[]>,
+): (
+  request: Request,
+  routeContext?: ApiRouteContext,
+) => Promise<Response> {
+  const handleRequest = apiHandler<[]>(handler);
+  return async (request) => handleRequest(request);
 }
 
 export function jsonResponse(

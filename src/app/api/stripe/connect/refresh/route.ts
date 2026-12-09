@@ -1,5 +1,5 @@
 import {
-  apiHandler,
+  apiHandlerWithoutRouteContext,
   assertSameOrigin,
   ApiError,
   jsonResponse,
@@ -19,7 +19,7 @@ import {
   stripeRequest,
 } from "@/lib/stripe/server";
 
-export const POST = apiHandler<[]>(async (request, responseHeaders) => {
+export const POST = apiHandlerWithoutRouteContext(async (request, responseHeaders) => {
   assertSameOrigin(request);
   const sellerEmail = parseSellerEmailInput(await readJsonBody(request));
   const supabase = createServiceRoleSupabaseClient();

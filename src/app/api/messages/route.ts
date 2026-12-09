@@ -1,4 +1,11 @@
-import { apiHandler, ApiError, assertSameOrigin, jsonResponse, readJsonBody, throwSupabaseError } from "@/lib/api/http";
+import {
+  ApiError,
+  apiHandlerWithoutRouteContext,
+  assertSameOrigin,
+  jsonResponse,
+  readJsonBody,
+  throwSupabaseError,
+} from "@/lib/api/http";
 import { requireUserId } from "@/lib/api/auth";
 import {
   parseMessageInput,
@@ -7,7 +14,7 @@ import {
 } from "@/lib/api/validation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
-export const GET = apiHandler<[]>(async (request, responseHeaders) => {
+export const GET = apiHandlerWithoutRouteContext(async (request, responseHeaders) => {
   const query = new URL(request.url).searchParams;
   const listingIds = query.getAll("listingId");
   if (listingIds.length !== 1) {
@@ -49,7 +56,7 @@ export const GET = apiHandler<[]>(async (request, responseHeaders) => {
   );
 });
 
-export const POST = apiHandler<[]>(async (request, responseHeaders) => {
+export const POST = apiHandlerWithoutRouteContext(async (request, responseHeaders) => {
   assertSameOrigin(request);
   const input = parseMessageInput(await readJsonBody(request));
   const supabase = await createServerSupabaseClient(responseHeaders);

@@ -1,5 +1,5 @@
 import {
-  apiHandler,
+  apiHandlerWithoutRouteContext,
   ApiError,
   jsonResponse,
   throwSupabaseError,
@@ -7,7 +7,7 @@ import {
 import { parseCheckoutAvailabilityQuery } from "@/lib/api/validation";
 import { createServiceRoleSupabaseClient } from "@/lib/supabase/admin";
 
-export const GET = apiHandler<[]>(async (request, responseHeaders) => {
+export const GET = apiHandlerWithoutRouteContext(async (request, responseHeaders) => {
   const listingId = parseCheckoutAvailabilityQuery(
     new URL(request.url).searchParams,
   );

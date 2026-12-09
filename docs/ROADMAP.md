@@ -181,7 +181,7 @@ Exit gate:
 
 ## Milestone 6: Production and Live Verification
 
-Status: pending
+Status: repository preparation complete; live deployment and Stripe/Supabase verification blocked by missing external access
 
 Work:
 
@@ -190,6 +190,13 @@ Work:
 - Register a Connect webhook with `scripts/create-stripe-webhook.mjs`.
 - Redeploy with the final signing secret.
 - Run the sandbox end-to-end test plan.
+
+Repository preparation and verification record:
+
+- Added `npm run stripe:production:verify` as a read-only production check. It requires all server and public environment values, rejects non-HTTPS app origins, verifies Stripe and Supabase reachability, checks the payment tables and order status field, and verifies the exact Production Connect webhook URL and required events.
+- The verifier checks the public success route and never prints secret values or creates Checkout, order, listing, or webhook mutations.
+- Added no live credentials or `.env.local` values to the repository. Vercel and GitHub CLI are currently unauthenticated, and no linked Supabase project or local payment environment is available in this workspace.
+- Live deployment, remote migration application, webhook registration/signing-secret redeploy, hosted onboarding, sandbox Checkout, and replay evidence remain external gates for this milestone.
 
 Exit gate:
 

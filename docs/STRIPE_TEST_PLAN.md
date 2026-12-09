@@ -91,3 +91,14 @@ Use sandbox Stripe test data and the supplied credentials.
 12. Attempt Checkout again and confirm rejection.
 
 For a second run, resend or replay the same webhook event and confirm no duplicate order or state transition.
+
+### Milestone 6 Production Verification
+
+Use `npm run stripe:production:verify` after configuring the Production environment and deploying the application. The command is read-only; it verifies:
+
+- Required server and public environment values are present.
+- `NEXT_PUBLIC_APP_URL` is a public HTTPS origin.
+- Stripe secret access succeeds.
+- Supabase service-role access can read the payment tables and order status.
+- The exact Production webhook URL is registered as a Connect endpoint with completed, expired, and account-updated events.
+- `/checkout/success` renders and is publicly reachable.

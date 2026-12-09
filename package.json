@@ -16,6 +16,7 @@
     "start": "next start",
     "lint": "eslint",
     "stripe:webhook:create": "node --env-file=.env.local scripts/create-stripe-webhook.mjs",
+    "stripe:production:verify": "node --env-file-if-exists=.env.local scripts/verify-stripe-production.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "npm run build && playwright test",

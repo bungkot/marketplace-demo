@@ -42,6 +42,11 @@ describe("route authentication proxy", () => {
     const stripeSetupResponse = await proxy(
       new NextRequest("https://marketplace.example/settings/stripe"),
     );
+    const checkoutSuccessResponse = await proxy(
+      new NextRequest(
+        "https://marketplace.example/checkout/success?session_id=cs_test_order",
+      ),
+    );
     const callbackResponse = await proxy(
       new NextRequest("https://marketplace.example/auth/callback?code=example"),
     );
@@ -49,6 +54,7 @@ describe("route authentication proxy", () => {
     expect(homeResponse.headers.get("x-middleware-next")).toBe("1");
     expect(listingResponse.headers.get("x-middleware-next")).toBe("1");
     expect(stripeSetupResponse.headers.get("x-middleware-next")).toBe("1");
+    expect(checkoutSuccessResponse.headers.get("x-middleware-next")).toBe("1");
     expect(callbackResponse.headers.get("x-middleware-next")).toBe("1");
     expect(createServerClientMock).not.toHaveBeenCalled();
   });

@@ -154,7 +154,7 @@ Exit gate:
 
 ## Milestone 5: Success and Verification UI
 
-Status: pending
+Status: implementation and local verification complete; remote Supabase and sandbox verification remain pending
 
 Work:
 
@@ -163,6 +163,15 @@ Work:
 - Do not mark a listing sold in client code.
 - Display an accessible error state for Checkout failures.
 - Hide or disable Buy Now after the listing is sold.
+
+Implementation and verification record:
+
+- Added public `/checkout/success`, which validates the Stripe Checkout Session ID format and reads the matching order status from the server-side Supabase service role. The return parameter only selects an order; a paid confirmation is shown only when the stored order is `paid`.
+- The page exposes only order status and, for paid orders, the item title and total. It does not expose seller/buyer email, connected-account IDs, or payment identifiers, and it never changes order or listing state.
+- Added accessible paid, pending, expired, failed, refunded, unavailable, loading, and data-service error states. Pending orders can be rechecked without creating a new Checkout session. Added the exact success route to the public proxy allowlist.
+- Verified the existing listing detail and server availability checks do not offer Buy Now for sold listings. Added coverage for session validation, server-selected fields/statuses, public access, paid/pending/error UI, and retry behavior.
+- `npm test` passes all 124 tests with non-secret placeholder Supabase configuration; `npm run lint`, `npx tsc --noEmit`, and `npm run build` pass. The production build includes `/checkout/success`. A local HTTP request returned 200 for an invalid-session page and rendered the unverified state; browser screenshot inspection was unavailable because Chromium is not installed and the integrated browser could not connect to the local server.
+- Remote migrations, hosted Stripe onboarding/checkout, and webhook-driven fulfillment remain unverified. These are external Milestone 6 checks.
 
 Exit gate:
 

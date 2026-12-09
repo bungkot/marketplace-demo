@@ -57,7 +57,8 @@ Testing should cover:
 
 - Public users cannot read seller Stripe account IDs or private account state.
 - Public users can read only public listing fields needed for Buy Now.
-- The success page exposes only paid order confirmation fields.
+- The public success page looks up an order using the session ID and exposes no buyer/seller email, connected-account ID, or payment identifier.
+- Paid confirmation and item/amount details are shown only from a matching paid order record.
 - The webhook service role can perform server fulfillment.
 
 ## UI Tests
@@ -68,7 +69,8 @@ Testing should cover:
 - Sold listings do not show Buy Now.
 - Listing detail shows an unavailable state if seller payment readiness is missing.
 - Checkout API errors produce a visible, accessible error state.
-- Success page distinguishes pending, paid, expired, and failed states.
+- Success page validates session ID shape and distinguishes pending, paid, expired, failed, refunded, and unavailable states.
+- Data-service failures show an accessible retry state without exposing service details.
 - Success page never marks an item sold client-side.
 
 ## Sandbox End-to-End Flow
